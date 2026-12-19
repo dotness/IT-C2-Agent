@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT C2 Agent — Decision-Making Loop Design &amp; Flow</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-grid: rgba(56, 189, 248, 0.045);
+      --surface: #111a2e;
+      --surface-2: #16223a;
+      --border: #243554;
+      --border-strong: #35507d;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.15);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+      background: rgba(11, 17, 32, 0.86);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(167, 139, 250, 0.25));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: all 0.18s ease;
+    }
+    .nav-links a:hover { color: var(--text); background: var(--surface-2); }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    .hero {
+      padding: 36px 36px 32px;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 45%),
+        radial-gradient(circle at bottom left, rgba(167, 139, 250, 0.12), transparent 45%),
+        var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 36px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 3.2vw, 2.7rem);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      max-width: 840px;
+      font-size: 1.02rem;
+      margin-bottom: 24px;
+    }
+
+    .hero-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+    .pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .pill a { color: var(--cyan); text-decoration: none; }
+    .pill a:hover { text-decoration: underline; }
+
+    section { margin-bottom: 52px; scroll-margin-top: 84px; }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    h2 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.015em; }
+    .section-sub { color: var(--text-muted); font-size: 0.92rem; max-width: 680px; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 1024px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .grid-4 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .card-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .tag-cyan { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .tag-rose { background: var(--rose-soft); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.35); }
+    .tag-violet { background: var(--violet-soft); color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.35); }
+    .tag-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+
+    .card h3 { font-size: 1.04rem; font-weight: 700; margin-bottom: 8px; }
+    .card p { font-size: 0.9rem; color: var(--text-muted); }
+
+    /* Interactive Decision Loop */
+    .loop-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) { .loop-layout { grid-template-columns: 1fr; } }
+
+    .diagram-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .diagram-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .diagram-hint { font-size: 0.82rem; color: var(--text-muted); font-family: var(--font-mono); }
+    .step-btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .step-btn {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .step-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .step-btn.active { background: var(--cyan-soft); color: var(--cyan); border-color: var(--cyan); }
+
+    .svg-wrap { width: 100%; overflow-x: auto; }
+    svg.c2-svg { width: 100%; height: auto; display: block; min-width: 660px; }
+
+    .stage-node { cursor: pointer; transition: filter 0.18s ease; }
+    .stage-node:hover .node-box { stroke-width: 2.6; filter: brightness(1.12); }
+    .stage-node.active .node-box {
+      stroke-width: 3;
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+    }
+
+    .inspector {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 84px;
+    }
+
+    .inspector-panel { display: none; }
+    .inspector-panel.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .inspector h3 { font-size: 1.22rem; font-weight: 700; margin-bottom: 10px; }
+    .inspector-desc { color: var(--text-muted); font-size: 0.93rem; margin-bottom: 16px; }
+    .inspector-list-title {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      margin-top: 14px;
+    }
+
+    .chip-list { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .chip.ltv { border-color: rgba(167, 139, 250, 0.45); color: #ddd6fe; background: rgba(167, 139, 250, 0.12); }
+    .chip.c2 { border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; background: rgba(56, 189, 248, 0.12); }
+
+    .bullet-list { list-style: none; display: grid; gap: 8px; }
+    .bullet-list li {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      padding-left: 16px;
+      position: relative;
+    }
+    .bullet-list li::before { content: "▸"; position: absolute; left: 0; color: var(--cyan); }
+
+    .cynefin-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    @media (max-width: 900px) { .cynefin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .cynefin-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .cynefin-card strong { display: block; font-size: 0.95rem; margin-bottom: 6px; }
+    .cynefin-card span { display: block; font-size: 0.84rem; color: var(--text-muted); }
+
+    /* Sub-Agents */
+    .agents-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 980px) { .agents-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .agents-grid { grid-template-columns: 1fr; } }
+
+    .agent-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .agent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .agent-file {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--cyan);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .agent-card p { font-size: 0.88rem; color: var(--text-muted); }
+    .agent-rule {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.8rem;
+      color: var(--amber);
+      font-family: var(--font-mono);
+    }
+
+    /* Skills Split */
+    .skills-split, .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    @media (max-width: 900px) { .skills-split, .two-col { grid-template-columns: 1fr; } }
+
+    .skill-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .skill-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .skill-item {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .skill-item:last-child { margin-bottom: 0; }
+    .skill-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; flex-wrap: wrap; }
+    .skill-name { font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; color: var(--text); }
+    .skill-owner { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); }
+    .skill-desc { font-size: 0.85rem; color: var(--text-muted); }
+
+    pre.code-block {
+      background: #080d1a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+
+    .db-bridge { display: grid; gap: 12px; }
+    .db-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .db-box h4 { font-family: var(--font-mono); font-size: 0.9rem; margin-bottom: 8px; }
+    .db-tables { display: flex; flex-wrap: wrap; gap: 8px; }
+    .db-table {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .bridge-arrow { text-align: center; font-family: var(--font-mono); font-size: 0.8rem; color: var(--cyan); padding: 4px 0; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--text-dim);
+      font-size: 0.84rem;
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">C2</span>
+        <span>IT C2 Agent — Decision-Making Loop</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#principles">Principles</a>
+        <a href="#flow">Decision Flow</a>
+        <a href="#agents">Sub-Agents</a>
+        <a href="#skills">Skills</a>
+        <a href="#state">State &amp; Repo</a>
+        <a href="#templates">Templates</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="eyebrow">Command Cycle C2 // Decision-Making Engine (MEDO + LTV)</div>
+      <h1>IT C2 Decision Agent</h1>
+      <p>
+        An event-driven IT decision-making agent. Whenever an <strong>Effet Majeur</strong> changes,
+        new <strong>Intelligence</strong> arrives, or a <strong>Decision Point (DP)</strong> triggers,
+        the agent updates the Long Term Vision (<strong>B2</strong> via <strong>Cone-of-Uncertainty</strong>),
+        formulates infrastructure-grounded Courses of Action (<strong>B5 + B6</strong>), runs adversarial
+        <strong>Wargaming (B2 vs. B5)</strong>, and prepares a <strong>1-Page Decision Report (OPORD)</strong> for human sign-off.
+      </p>
+      <div class="hero-pills">
+        <div class="pill"><span class="dot" style="background: var(--amber);"></span>3 Event Triggers: Effet Majeur · Intel · DP</div>
+        <div class="pill"><span class="dot" style="background: var(--violet);"></span>LTV Engine: <a href="https://github.com/dotness/Cone-of-Uncertainty" target="_blank" rel="noopener noreferrer">dotness/Cone-of-Uncertainty</a></div>
+        <div class="pill"><span class="dot" style="background: var(--rose);"></span>Adversarial B2 vs. B5 Wargaming</div>
+        <div class="pill"><span class="dot" style="background: var(--emerald);"></span>Decision Output → Human COMDIV Gate</div>
+      </div>
+    </section>
+
+    <!-- Principles -->
+    <section id="principles">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">01 // Decision Guardrails</div>
+          <h2>Core Doctrinal Principles</h2>
+        </div>
+        <p class="section-sub">Focused on high-rigor IT decision preparation rather than tactical rollout management.</p>
+      </div>
+      <div class="grid-4">
+        <div class="card">
+          <span class="card-tag tag-cyan">Rule 01</span>
+          <h3>Decision, Not Rollout</h3>
+          <p>Produces wargamed Decision Reports (OPORDs) with pre-planned Variantes and DPs. Autonomous IT teams own downstream execution.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-violet">Rule 02</span>
+          <h3>LTV &amp; Intel First</h3>
+          <p>Every trigger passes through Cynefin pre-flight classification, Cone-of-Uncertainty LTV update, and ME1/ME2 threat modeling before planning.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-rose">Rule 03</span>
+          <h3>B2 vs. B5 Wargaming</h3>
+          <p>B5 never self-approves its Courses of Action. B2 independently stress-tests MA1/MA2/MA0 against ME1 &amp; ME2 before COMDIV review.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag tag-emerald">Rule 04</span>
+          <h3>No-Watermelon Rule</h3>
+          <p>Incoming 5-Line field reports are audited for contradictions so decisions rely on unvarnished ground truth, never vanity "green" status.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Decision Flow -->
+    <section id="flow">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">02 // Interactive Decision Pipeline</div>
+          <h2>Trigger → B2 LTV → B5+B6 → Wargaming → Decision Report</h2>
+        </div>
+        <p class="section-sub">Click any stage in the diagram (or use the buttons) to inspect the sub-agents, skills, and outputs.</p>
+      </div>
+
+      <div class="loop-layout">
+        <div class="diagram-panel">
+          <div class="diagram-toolbar">
+            <span class="diagram-hint">SELECT STAGE TO INSPECT →</span>
+            <div class="step-btn-group">
+              <button class="step-btn active" data-stage="0">0. Triggers</button>
+              <button class="step-btn" data-stage="1">1. B2 LTV</button>
+              <button class="step-btn" data-stage="2">2. B5 + B6</button>
+              <button class="step-btn" data-stage="3">3. Wargaming</button>
+              <button class="step-btn" data-stage="4">4. Decision Report</button>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg class="c2-svg" viewBox="0 0 820 590" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IT C2 Decision-Making Loop Diagram">
+              <defs>
+                <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+                <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa" />
+                </marker>
+                <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185" />
+                </marker>
+                <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+                </marker>
+                <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+                </marker>
+              </defs>
+
+              <!-- Stage 0: Triggers -->
+              <g class="stage-node active" data-stage="0">
+                <rect class="node-box" x="150" y="20" width="520" height="86" rx="14" fill="#272110" stroke="#fbbf24" stroke-width="2.5" />
+                <text x="172" y="42" fill="#fbbf24" font-family="monospace" font-size="10.5" font-weight="700">STAGE 00 // EVENT TRIGGERS (CEM INTAKE)</text>
+                <text x="172" y="65" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Effet Majeur Change  ·  New Intelligence / CR  ·  DP Trigger</text>
+                <text x="172" y="86" fill="#fde68a" font-family="monospace" font-size="10.5">CEM validates trigger · OL No-Watermelon audit · bpr-tracker &amp; dp-gate-evaluator</text>
+              </g>
+
+              <!-- Arrow 0 -> 1 -->
+              <line x1="410" y1="106" x2="410" y2="140" stroke="#a78bfa" stroke-width="2.4" marker-end="url(#arr-violet)" />
+
+              <!-- Stage 1: B2 LTV Update -->
+              <g class="stage-node" data-stage="1">
+                <rect class="node-box" x="150" y="144" width="520" height="90" rx="14" fill="#1b1838" stroke="#a78bfa" stroke-width="2" />
+                <text x="172" y="166" fill="#a78bfa" font-family="monospace" font-size="10.5" font-weight="700">STAGE 01 // B2 INTELLIGENCE &amp; LTV UPDATE (CONE-OF-UNCERTAINTY)</text>
+                <text x="172" y="189" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Cynefin Check → Update Inverted Cone, Node Points &amp; ME1 / ME2</text>
+                <text x="172" y="212" fill="#ddd6fe" font-family="monospace" font-size="10.5">cynefin-domain-assessor · ltv-cone-manager · node-point-adder · false-cone-detector</text>
+              </g>
+
+              <!-- Arrow 1 -> 2 -->
+              <line x1="410" y1="234" x2="410" y2="268" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arr-cyan)" />
+
+              <!-- Stage 2: B5 + B6 COA Design -->
+              <g class="stage-node" data-stage="2">
+                <rect class="node-box" x="150" y="272" width="520" height="90" rx="14" fill="#13223b" stroke="#38bdf8" stroke-width="2" />
+                <text x="172" y="294" fill="#38bdf8" font-family="monospace" font-size="10.5" font-weight="700">STAGE 02 // B5 + B6 COURSE OF ACTION FORMULATION</text>
+                <text x="172" y="317" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">B5 Drafts MA1 / MA2 / MA0  +  B6 Infra, Cost &amp; Security Envelopes</text>
+                <text x="172" y="340" fill="#bae6fd" font-family="monospace" font-size="10.5">Anchored to LTV Node Points · OL ground-truth feasibility check</text>
+              </g>
+
+              <!-- Arrow 2 -> 3 -->
+              <line x1="410" y1="362" x2="410" y2="396" stroke="#fb7185" stroke-width="2.4" marker-end="url(#arr-rose)" />
+
+              <!-- Stage 3: Confrontation / Wargaming -->
+              <g class="stage-node" data-stage="3">
+                <rect class="node-box" x="150" y="400" width="520" height="84" rx="14" fill="#2a1320" stroke="#fb7185" stroke-width="2" />
+                <text x="172" y="422" fill="#fb7185" font-family="monospace" font-size="10.5" font-weight="700">STAGE 03 // ADVERSARIAL CONFRONTATION (B2 vs. B5)</text>
+                <text x="172" y="445" fill="#f8fafc" font-family="sans-serif" font-size="15" font-weight="700">Wargaming: Stress-Test MA1 / MA2 / MA0 against ME1 &amp; ME2</text>
+                <text x="172" y="466" fill="#fecdd3" font-family="monospace" font-size="10.5">threat-wargamer · Scored COA Matrix · Define DP1 / DP2 / DP3 &amp; Variantes</text>
+              </g>
+
+              <!-- Arrow 3 -> 4 -->
+              <line x1="410" y1="484" x2="410" y2="512" stroke="#34d399" stroke-width="2.4" marker-end="url(#arr-emerald)" />
+
+              <!-- Stage 4: Decision Report & COMDIV Gate -->
+              <g class="stage-node" data-stage="4">
+                <rect class="node-box" x="150" y="516" width="520" height="62" rx="14" fill="#0f2826" stroke="#34d399" stroke-width="2.2" />
+                <text x="172" y="538" fill="#34d399" font-family="monospace" font-size="10.5" font-weight="700">STAGE 04 // DECISION REPORT &amp; HUMAN COMDIV GATE</text>
+                <text x="172" y="560" fill="#f8fafc" font-family="sans-serif" font-size="14.5" font-weight="700">1-Page MEDO Decision Report (OPORD) → COMDIV Go / Pivot / Rework / Kill</text>
+              </g>
+
+              <!-- Rework loop (Right side: Stage 4 -> Stage 2) -->
+              <path d="M 670 547 L 758 547 Q 782 547 782 522 L 782 342 Q 782 317 758 317 L 674 317" fill="none" stroke="#fb7185" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr-rose)" />
+              <rect x="706" y="416" width="96" height="24" rx="6" fill="#2a1320" stroke="#fb7185" stroke-width="1" />
+              <text x="754" y="432" text-anchor="middle" fill="#fb7185" font-family="monospace" font-size="10" font-weight="700">REWORK COA</text>
+
+              <!-- Feedback loop (Left side: Stage 4 -> External Teams -> Stage 0) -->
+              <path d="M 150 547 L 62 547 Q 38 547 38 522 L 38 86 Q 38 63 62 63 L 146 63" fill="none" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arr-amber)" />
+              <rect x="8" y="256" width="116" height="72" rx="10" fill="#16223a" stroke="#fbbf24" stroke-width="1.3" />
+              <text x="66" y="278" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="9.5" font-weight="700">EXTERNAL TEAMS</text>
+              <text x="66" y="295" text-anchor="middle" fill="#e2e8f0" font-family="sans-serif" font-size="11">Execute OPORD</text>
+              <text x="66" y="311" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="9.5">Emit Intel / DP</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Stage Inspector -->
+        <aside class="inspector" aria-live="polite">
+          <!-- Stage 0 -->
+          <div class="inspector-panel active" data-panel="0">
+            <span class="card-tag tag-amber">Stage 00 // Loop Entry</span>
+            <h3>Incoming Triggers</h3>
+            <p class="inspector-desc">
+              The decision loop is purely event-driven. CEM activates a cycle whenever strategic intent shifts, new intelligence arrives, or a live Decision Point crosses its threshold.
+            </p>
+            <div class="inspector-list-title">Supported Triggers</div>
+            <ul class="bullet-list">
+              <li><strong>Effet Majeur Change:</strong> Executive or architectural intent shifts.</li>
+              <li><strong>Intelligence / Telemetry:</strong> New BPR signal, market/tech shift, or 5-Line <em>CR de Liaison</em> field report.</li>
+              <li><strong>Decision Point (DP) Breach:</strong> DP1 (Pivot), DP2 (Scale-Up), or DP3 (Stop/Kill) fires on an active OPORD.</li>
+            </ul>
+            <div class="inspector-list-title">Skills Invoked</div>
+            <div class="chip-list">
+              <span class="chip c2">bpr-tracker</span>
+              <span class="chip c2">liaison-report-ingestor</span>
+              <span class="chip c2">dp-gate-evaluator</span>
+            </div>
+          </div>
+
+          <!-- Stage 1 -->
+          <div class="inspector-panel" data-panel="1">
+            <span class="card-tag tag-violet">Stage 01 // B2 Intelligence &amp; LTV</span>
+            <h3>Update LTV &amp; Threat Model</h3>
+            <p class="inspector-desc">
+              B2 classifies the trigger with Cynefin, updates the <strong>Cone-of-Uncertainty</strong> Inverted Cone and Node Points, filters False Cones, and updates ME1/ME2 threat scenarios.
+            </p>
+            <div class="inspector-list-title">Owner Sub-Agent</div>
+            <div class="chip-list"><span class="chip">b2-intelligence.md</span></div>
+            <div class="inspector-list-title">Skills Invoked</div>
+            <div class="chip-list">
+              <span class="chip ltv">cynefin-domain-assessor</span>
+              <span class="chip ltv">ltv-cone-manager</span>
+              <span class="chip ltv">node-point-adder</span>
+              <span class="chip ltv">false-cone-detector</span>
+              <span class="chip ltv">ltv-reversed-cone-builder</span>
+              <span class="chip c2">threat-wargamer</span>
+            </div>
+            <div class="inspector-list-title">Exit Artifact</div>
+            <ul class="bullet-list">
+              <li>Updated <code>AS-IS</code> / <code>TO-BE</code> Cone paths &amp; Node Points in <code>ltv_database.db</code>.</li>
+              <li>B2 Intelligence Brief with calibrated <strong>ME1</strong> &amp; <strong>ME2</strong> threat hypotheses.</li>
+            </ul>
+          </div>
+
+          <!-- Stage 2 -->
+          <div class="inspector-panel" data-panel="2">
+            <span class="card-tag tag-cyan">Stage 02 // B5 + B6 Planning</span>
+            <h3>Course of Action Formulation</h3>
+            <p class="inspector-desc">
+              B5 designs 2–3 distinct architectural Courses of Action anchored to the updated LTV Node Points, while B6 supplies hard capacity, cost, security, and compliance envelopes.
+            </p>
+            <div class="inspector-list-title">Owner Sub-Agents</div>
+            <div class="chip-list">
+              <span class="chip">b5-planner.md</span>
+              <span class="chip">b6-infra-support.md</span>
+              <span class="chip">ol-liaison-sensor.md</span>
+            </div>
+            <div class="inspector-list-title">Key Mechanics</div>
+            <ul class="bullet-list">
+              <li>Drafts <strong>MA1</strong> (Recommended), <strong>MA2</strong> (Alternative), and <strong>MA0</strong> (Status Quo).</li>
+              <li>B6 attaches realistic infrastructure, SLA, budget, and governance constraints to each MA.</li>
+              <li>OL performs a ground-truth feasibility check before adversarial wargaming.</li>
+            </ul>
+          </div>
+
+          <!-- Stage 3 -->
+          <div class="inspector-panel" data-panel="3">
+            <span class="card-tag tag-rose">Stage 03 // B2 vs. B5 Confrontation</span>
+            <h3>Adversarial Wargaming</h3>
+            <p class="inspector-desc">
+              B2 independently stress-tests every B5 Course of Action against ME1 (Most Likely) and ME2 (Most Dangerous) threats to expose hidden failure modes and lock-in traps.
+            </p>
+            <div class="inspector-list-title">Participating Sub-Agents</div>
+            <div class="chip-list">
+              <span class="chip">b2-intelligence.md</span>
+              <span class="chip">b5-planner.md</span>
+            </div>
+            <div class="inspector-list-title">Skills Invoked</div>
+            <div class="chip-list">
+              <span class="chip c2">threat-wargamer</span>
+              <span class="chip ltv">false-cone-detector</span>
+            </div>
+            <div class="inspector-list-title">Exit Artifact</div>
+            <ul class="bullet-list">
+              <li>Scored COA Confrontation Matrix (Impact on <em>Effet Majeur</em>, B6 Cost, ME1/ME2 Resilience, Complexity).</li>
+              <li>Quantitative <strong>DP1 / DP2 / DP3</strong> triggers and pre-planned <em>Variantes</em>.</li>
+            </ul>
+          </div>
+
+          <!-- Stage 4 -->
+          <div class="inspector-panel" data-panel="4">
+            <span class="card-tag tag-emerald">Stage 04 // Executive Output</span>
+            <h3>Decision Report &amp; COMDIV Gate</h3>
+            <p class="inspector-desc">
+              B5 and CEM assemble the concise 1-Page MEDO Decision Report (OPORD) for human <strong>COMDIV</strong> sign-off. Signed decisions hand off to external IT teams for rollout.
+            </p>
+            <div class="inspector-list-title">Owners &amp; Authority</div>
+            <div class="chip-list">
+              <span class="chip">b5-planner.md</span>
+              <span class="chip">cem-orchestrator.md</span>
+              <span class="chip">COMDIV (Human)</span>
+            </div>
+            <div class="inspector-list-title">Skills Invoked</div>
+            <div class="chip-list">
+              <span class="chip c2">medo-opord-builder</span>
+            </div>
+            <div class="inspector-list-title">Possible Verdicts</div>
+            <ul class="bullet-list">
+              <li><strong>Approved (MA1 / MA2):</strong> Signed Decision Report handed to downstream IT teams.</li>
+              <li><strong>Rework:</strong> Returned directly to B5 with COMDIV directives for a revised COA.</li>
+              <li><strong>Rejected / Kill:</strong> Logged in <code>c2_state.db</code> and fed back into B2's LTV baseline.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Cynefin Routing -->
+      <div class="cynefin-grid">
+        <div class="cynefin-card">
+          <span class="card-tag tag-emerald">Cynefin: Clear</span>
+          <strong>Direct SOP Decision</strong>
+          <span>Skip full wargaming; CEM prepares a lightweight confirmation brief for COMDIV.</span>
+        </div>
+        <div class="cynefin-card">
+          <span class="card-tag tag-violet">Cynefin: Complicated</span>
+          <strong>Full LTV + MEDO Loop</strong>
+          <span>Run Inverted Cone update, B5+B6 COAs, B2 vs. B5 wargaming, and 1-Page Decision Report.</span>
+        </div>
+        <div class="cynefin-card">
+          <span class="card-tag tag-amber">Cynefin: Complex</span>
+          <strong>Probe First (OODA)</strong>
+          <span>Recommend safe-to-fail micro-probing via <code>ooda-loop-navigator</code> before committing a full OPORD.</span>
+        </div>
+        <div class="cynefin-card">
+          <span class="card-tag tag-rose">Cynefin: Chaotic</span>
+          <strong>Stabilize First</strong>
+          <span>Suspend LTV planning; route immediate stabilization directive to external ops teams first.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sub-Agents -->
+    <section id="agents">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">03 // Declarative Markdown Sub-Agents</div>
+          <h2>Five Decision-Focused Sub-Agents</h2>
+        </div>
+        <p class="section-sub">Governed by root <code>AGENTS.md</code>. Rollout execution stays outside the agent with autonomous IT teams.</p>
+      </div>
+
+      <div class="agents-grid">
+        <div class="agent-card">
+          <div class="agent-head">
+            <h3>CEM Orchestrator</h3>
+            <span class="agent-file">cem-orchestrator.md</span>
+          </div>
+          <p>Accepts incoming triggers (<em>Effet Majeur</em>, intel, DP breach), orchestrates the B2 → B5+B6 → Wargaming flow, and presents the Decision Report to COMDIV.</p>
+          <div class="agent-rule">Enforces mandatory sequence &amp; sign-off gate</div>
+        </div>
+
+        <div class="agent-card">
+          <div class="agent-head">
+            <h3>B2 Intelligence</h3>
+            <span class="agent-file">b2-intelligence.md</span>
+          </div>
+          <p>Operates the Cone-of-Uncertainty LTV engine, maintains AS-IS/TO-BE vision &amp; Node Points, filters False Cones, models ME1/ME2, and red-teams B5 COAs.</p>
+          <div class="agent-rule">Owns all LTV writes &amp; wargame adversary role</div>
+        </div>
+
+        <div class="agent-card">
+          <div class="agent-head">
+            <h3>B5 Planner</h3>
+            <span class="agent-file">b5-planner.md</span>
+          </div>
+          <p>Drafts Courses of Action (MA1/MA2/MA0) anchored to LTV Node Points, defends them in wargaming, and authors the 1-Page MEDO Decision Report.</p>
+          <div class="agent-rule">Never self-approves COAs without B2 wargaming</div>
+        </div>
+
+        <div class="agent-card">
+          <div class="agent-head">
+            <h3>B6 Infra &amp; Support</h3>
+            <span class="agent-file">b6-infra-support.md</span>
+          </div>
+          <p>Evaluates infrastructure capacity, cost envelopes, security baselines, and compliance constraints for every candidate MA proposed by B5.</p>
+          <div class="agent-rule">Grounds every MA in real infra &amp; governance limits</div>
+        </div>
+
+        <div class="agent-card">
+          <div class="agent-head">
+            <h3>OL Liaison Sensor</h3>
+            <span class="agent-file">ol-liaison-sensor.md</span>
+          </div>
+          <p>Ingests 5-Line field reports from downstream IT teams, audits for No-Watermelon anomalies, and checks ground-truth feasibility of draft COAs.</p>
+          <div class="agent-rule">Enforces unvarnished field truth</div>
+        </div>
+
+        <div class="agent-card" style="border-style: dashed; border-color: rgba(52, 211, 153, 0.45);">
+          <div class="agent-head">
+            <h3>COMDIV (Human)</h3>
+            <span class="agent-file" style="color: var(--emerald);">Human Authority</span>
+          </div>
+          <p>Sets strategic intent (<em>Effet Majeur</em>), reviews the wargamed 1-Page Decision Report, and issues the binding Go / Pivot / Rework / Kill verdict.</p>
+          <div class="agent-rule" style="color: var(--emerald);">Final sign-off gate (never automated)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skills -->
+    <section id="skills">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">04 // Composable Capabilities</div>
+          <h2>Skills Architecture (SKILL.md + CLI Scripts)</h2>
+        </div>
+        <p class="section-sub">Reuses <code>Cone-of-Uncertainty</code> for LTV modeling and adds five focused C2 decision skills.</p>
+      </div>
+
+      <div class="skills-split">
+        <div class="skill-group">
+          <div class="skill-group-head">
+            <div>
+              <span class="card-tag tag-violet" style="margin-bottom:6px;">Reused from Cone-of-Uncertainty</span>
+              <h3>LTV &amp; Uncertainty Skills (6)</h3>
+            </div>
+            <span class="agent-file">ltv_database.db</span>
+          </div>
+
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">cynefin-domain-assessor</span>
+              <span class="skill-owner">B2 · assess_domain.py</span>
+            </div>
+            <p class="skill-desc">Pre-flight domain classification (Clear / Complicated / Complex / Chaotic) before backward LTV planning.</p>
+          </div>
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">ltv-cone-manager</span>
+              <span class="skill-owner">B2 (W), B5 (R) · manage_cone.py</span>
+            </div>
+            <p class="skill-desc">Updates AS-IS / TO-BE IT states and candidate paths (hypothetical → aligned or eliminated).</p>
+          </div>
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">node-point-adder</span>
+              <span class="skill-owner">B2, B5 · add_node.py</span>
+            </div>
+            <p class="skill-desc">Logs mandatory convergence milestones (Node Points) on the Inverted Cone timeline.</p>
+          </div>
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">false-cone-detector</span>
+              <span class="skill-owner">B2 · log_false_cone.py</span>
+            </div>
+            <p class="skill-desc">Filters and persistently logs IT hype, vendor traps, vanity metrics, and dead-end paths.</p>
+          </div>
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">ltv-reversed-cone-builder</span>
+              <span class="skill-owner">B2 · Orchestrator Skill</span>
+            </div>
+            <p class="skill-desc">Runs iterative backward research from TO-BE Node Points to uncover prerequisites and False Cones.</p>
+          </div>
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">ooda-loop-navigator</span>
+              <span class="skill-owner">Optional (Complex) · navigate_ooda.py</span>
+            </div>
+            <p class="skill-desc">Used when Cynefin classifies a trigger as Complex to structure safe-to-fail probing before full MEDO.</p>
+          </div>
+        </div>
+
+        <div class="skill-group">
+          <div class="skill-group-head">
+            <div>
+              <span class="card-tag tag-cyan" style="margin-bottom:6px;">C2 Decision Skills</span>
+              <h3>MEDO Decision Loop Skills (5)</h3>
+            </div>
+            <span class="agent-file">c2_state.db</span>
+          </div>
+
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">bpr-tracker</span>
+              <span class="skill-owner">B2, B6 · manage_bpr.py</span>
+            </div>
+            <p class="skill-desc">Manages Priority Intelligence Requirements (BPRs), incoming signals, and variance/threshold tracking.</p>
+          </div>
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">liaison-report-ingestor</span>
+              <span class="skill-owner">OL, B2 · ingest_cr.py</span>
+            </div>
+            <p class="skill-desc">Ingests 5-Line <em>CR de Liaison</em> field reports and runs automated <code>audit_watermelon</code> contradiction checks.</p>
+          </div>
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">threat-wargamer</span>
+              <span class="skill-owner">B2 vs. B5 · wargame.py</span>
+            </div>
+            <p class="skill-desc">Models ME1/ME2 threats, registers MA1/MA2/MA0 Courses of Action, and records confrontation wargaming scores.</p>
+          </div>
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">medo-opord-builder</span>
+              <span class="skill-owner">B5, B6, COMDIV · manage_opord.py</span>
+            </div>
+            <p class="skill-desc">Generates and versions the 1-Page MEDO Decision Report (OPORD) with DP triggers, Variantes, and COMDIV sign-off.</p>
+          </div>
+          <div class="skill-item">
+            <div class="skill-top">
+              <span class="skill-name">dp-gate-evaluator</span>
+              <span class="skill-owner">B2, CEM · evaluate_dp.py</span>
+            </div>
+            <p class="skill-desc">Evaluates incoming telemetry against active DP1/DP2/DP3 thresholds and fires a new decision cycle when breached.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- State & Repo -->
+    <section id="state">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">05 // Persistence &amp; Layout</div>
+          <h2>Cross-Database State &amp; Repository Layout</h2>
+        </div>
+        <p class="section-sub">Every Decision Report links directly to LTV Node Points and recorded B2 vs. B5 wargaming scores.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3 style="margin-bottom: 14px;">Cross-Database Bridge</h3>
+          <div class="db-bridge">
+            <div class="db-box">
+              <h4 style="color: var(--violet);">state/ltv_database.db (Cone-of-Uncertainty)</h4>
+              <div class="db-tables">
+                <span class="db-table">ltv_vision</span>
+                <span class="db-table">cone_paths</span>
+                <span class="db-table">node_points</span>
+                <span class="db-table">false_cones</span>
+                <span class="db-table">cynefin_assessments</span>
+                <span class="db-table">ooda_loops</span>
+              </div>
+            </div>
+            <div class="bridge-arrow">⇅ Linked via <code>node_point_name</code> (Every Decision Report &amp; BPR anchors to an LTV Node Point)</div>
+            <div class="db-box">
+              <h4 style="color: var(--cyan);">state/c2_state.db (C2 Decision State)</h4>
+              <div class="db-tables">
+                <span class="db-table">bprs</span>
+                <span class="db-table">bpr_signals</span>
+                <span class="db-table">threats_me</span>
+                <span class="db-table">opords</span>
+                <span class="db-table">coa_mas</span>
+                <span class="db-table">wargame_scores</span>
+                <span class="db-table">decision_points</span>
+                <span class="db-table">dp_events</span>
+                <span class="db-table">liaison_crs</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom: 14px;">Repository Structure</h3>
+          <pre class="code-block">it-c2-agent/
+├── VERSION
+├── AGENTS.md                     # Root decision charter &amp; sequence rules
+├── design/
+│   ├── DESIGN.md                 # Design specification
+│   └── design.html               # Interactive architecture view
+├── agents/
+│   ├── cem-orchestrator.md
+│   ├── b2-intelligence.md
+│   ├── b5-planner.md
+│   ├── b6-infra-support.md
+│   └── ol-liaison-sensor.md
+├── skills/
+│   ├── cone-of-uncertainty/      # 6 imported LTV skills
+│   ├── bpr-tracker/
+│   ├── liaison-report-ingestor/
+│   ├── threat-wargamer/
+│   ├── medo-opord-builder/
+│   └── dp-gate-evaluator/
+├── templates/
+│   ├── cr-liaison-template.md
+│   └── decision-report-template.md
+└── state/                        # Git-ignored SQLite stores
+    ├── ltv_database.db
+    └── c2_state.db</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Templates -->
+    <section id="templates">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">06 // Standardized Artifacts</div>
+          <h2>Field Input &amp; Decision Report Templates</h2>
+        </div>
+        <p class="section-sub">Structured Markdown inputs and the final 1-Page MEDO Decision Report for COMDIV.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <span class="card-tag tag-amber">templates/cr-liaison-template.md</span>
+          <h3 style="margin-bottom: 12px;">5-Line CR de Liaison (Input)</h3>
+          <pre class="code-block">1. GROUND-TRUTH ADOPTION:
+   [Active Users vs. Provisioned; Genuine Usage vs. Shelfware]
+2. VELOCITY SIGNAL:
+   [Concrete measurable IT outcome; e.g., lead time / MTTR delta]
+3. TOP OPERATIONAL BLOCKER:
+   [Primary friction point affecting feasibility or value]
+4. SHADOW IT / MARKET SIGNAL:
+   [Unsanctioned workarounds, emerging tools, external shifts]
+5. READINESS / RISK SIGNAL:
+   [GREEN / AMBER / RED + evidence-based justification]</pre>
+        </div>
+
+        <div class="card">
+          <span class="card-tag tag-emerald">templates/decision-report-template.md</span>
+          <h3 style="margin-bottom: 12px;">1-Page MEDO Decision Report (Output)</h3>
+          <pre class="code-block"># DECISION REPORT / OPORD-[ID]: [Initiative or Pivot]
+Trigger: [Effet Majeur Change | New Intel | DP Trigger]
+Target LTV Node Point(s): [Node Name(s)]
+
+1. SITUATION &amp; B2 INTEL: Baseline · Cynefin · Cone · ME1 / ME2
+2. MISSION &amp; EFFET MAJEUR: Single decisive outcome (COMDIV Intent)
+3. COAs (B5+B6) &amp; WARGAMING (B2 vs B5): MA1 vs MA2 vs MA0 Matrix
+4. EMBEDDED DECISION POINTS &amp; VARIANTES:
+   - DP1 (Go/Pivot)  → Activate Variante A / pivot loop
+   - DP2 (Scale-Up)  → Trigger Scale-Up decision loop
+   - DP3 (Stop/Kill) → Freeze &amp; emergency MEDO review
+5. B6 GOVERNANCE &amp; VERDICT: SLAs · Security · [ ] COMDIV Approved</pre>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>IT C2 Decision Agent — MEDO &amp; LTV Decision-Making Loop</span>
+      <span>LTV Backbone: <a href="https://github.com/dotness/Cone-of-Uncertainty" target="_blank" rel="noopener noreferrer">github.com/dotness/Cone-of-Uncertainty</a></span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const stageNodes = document.querySelectorAll('.stage-node');
+      const stageButtons = document.querySelectorAll('.step-btn');
+      const panels = document.querySelectorAll('.inspector-panel');
+
+      function selectStage(stageId) {
+        stageNodes.forEach((node) => {
+          node.classList.toggle('active', node.getAttribute('data-stage') === stageId);
+        });
+        stageButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-stage') === stageId);
+        });
+        panels.forEach((panel) => {
+          panel.classList.toggle('active', panel.getAttribute('data-panel') === stageId);
+        });
+      }
+
+      stageNodes.forEach((node) => {
+        node.addEventListener('click', () => selectStage(node.getAttribute('data-stage')));
+      });
+      stageButtons.forEach((btn) => {
+        btn.addEventListener('click', () => selectStage(btn.getAttribute('data-stage')));
+      });
+    })();
+  </script>
+</body>
+</html>

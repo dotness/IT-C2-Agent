@@ -1,0 +1,11 @@
+{
+  "entries": [
+    {
+      "path": "skills",
+      "exclude": ["cone-of-uncertainty"]
+    },
+    {
+      "path": "skills/cone-of-uncertainty"
+    }
+  ]
+}

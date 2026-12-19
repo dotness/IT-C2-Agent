@@ -1,0 +1,20 @@
+# Source reference materials
+src/
+
+# Local databases and runtime state
+state/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+*:Zone.Identifier
+.vscode/
+.idea/
