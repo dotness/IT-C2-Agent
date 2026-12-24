@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DP Gate Evaluator — Quantitative Decision Point & Variante Trigger Engine."""
+"""DP Gate Evaluator — Multi-Loop Quantitative Decision Point & Variante Trigger Engine (v2 Option A)."""
 
 import argparse
 import operator
@@ -15,6 +15,37 @@ OPS = {
     ">=": operator.ge,
     "==": operator.eq,
 }
+
+
+def validate_loop(anchor_db, loop_id):
+    """App-level referential check: once a loop registry exists, reject unknown/archived loop_ids.
+
+    'top' is always allowed (v1 compatibility). If no registry is present yet, validation is skipped.
+    """
+    if loop_id == "top":
+        return
+    anchor = os.path.abspath(anchor_db)
+    candidates = [anchor, os.path.join(os.path.dirname(anchor), "c2_state.db")]
+    for path in candidates:
+        if not os.path.exists(path):
+            continue
+        conn = sqlite3.connect(path)
+        try:
+            has = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='loops'").fetchone()
+            if not has:
+                continue
+            if conn.execute("SELECT COUNT(*) FROM loops").fetchone()[0] == 0:
+                return
+            row = conn.execute("SELECT status FROM loops WHERE loop_id = ?", (loop_id,)).fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            print(f"Error: Unknown loop_id '{loop_id}'. Register it first via loop-registry --action add_loop.")
+            sys.exit(1)
+        if row[0] == "ARCHIVED":
+            print(f"Error: Loop '{loop_id}' is ARCHIVED and cannot accept new data.")
+            sys.exit(1)
+        return
 
 
 def get_conn(db_path):
@@ -47,28 +78,29 @@ def table_exists(cur, table_name):
     return cur.fetchone() is not None
 
 
-def evaluate_all(db_path, include_drafts=False):
+def evaluate_all(db_path, include_drafts=False, loop_id=None):
     conn = get_conn(db_path)
     cur = conn.cursor()
     if not table_exists(cur, "decision_points") or not table_exists(cur, "opords"):
         print("No armed Decision Points found for evaluation.")
         conn.close()
         return
-    if include_drafts:
-        cur.execute("""
-            SELECT dp.*, op.status AS opord_status
-            FROM decision_points dp
-            JOIN opords op ON dp.opord_code = op.opord_code
-            ORDER BY dp.opord_code, dp.dp_code
-        """)
-    else:
-        cur.execute("""
-            SELECT dp.*, op.status AS opord_status
-            FROM decision_points dp
-            JOIN opords op ON dp.opord_code = op.opord_code
-            WHERE op.status = 'ACTIVE'
-            ORDER BY dp.opord_code, dp.dp_code
-        """)
+
+    query = """
+        SELECT dp.*, op.status AS opord_status, op.loop_id AS loop_id
+        FROM decision_points dp
+        JOIN opords op ON dp.opord_code = op.opord_code
+        WHERE 1=1
+    """
+    params = []
+    if not include_drafts:
+        query += " AND op.status = 'ACTIVE'"
+    if loop_id:
+        query += " AND op.loop_id = ?"
+        params.append(loop_id)
+    query += " ORDER BY op.loop_id, dp.opord_code, dp.dp_code"
+
+    cur.execute(query, params)
     dps = cur.fetchall()
 
     if not dps:
@@ -79,7 +111,7 @@ def evaluate_all(db_path, include_drafts=False):
     triggered_count = 0
     for dp in dps:
         if not dp["bpr_code"]:
-            print(f"- {dp['opord_code']} {dp['dp_code']} ({dp['dp_name']}): NO BPR LINKED")
+            print(f"- [{dp['loop_id']}] {dp['opord_code']} {dp['dp_code']} ({dp['dp_name']}): NO BPR LINKED")
             continue
 
         cur.execute(
@@ -88,7 +120,7 @@ def evaluate_all(db_path, include_drafts=False):
         )
         sig = cur.fetchone()
         if not sig:
-            print(f"- {dp['opord_code']} {dp['dp_code']} ({dp['dp_name']}): AWAITING SIGNAL ({dp['bpr_code']})")
+            print(f"- [{dp['loop_id']}] {dp['opord_code']} {dp['dp_code']} ({dp['dp_name']}): AWAITING SIGNAL ({dp['bpr_code']})")
             continue
 
         op_fn = OPS.get(dp["operator"])
@@ -97,13 +129,13 @@ def evaluate_all(db_path, include_drafts=False):
         if is_hit:
             triggered_count += 1
             print(
-                f"- [TRIGGERED] {dp['opord_code']} {dp['dp_code']} ({dp['dp_name']}): "
+                f"- [TRIGGERED] {dp['opord_code']} {dp['dp_code']} ({dp['dp_name']}) [{dp['loop_id']}]: "
                 f"Observed {val}{sig['unit']} {dp['operator']} {dp['threshold_value']} "
                 f"=> Recommend: {dp['variante_action']}"
             )
         else:
             print(
-                f"- [OK] {dp['opord_code']} {dp['dp_code']} ({dp['dp_name']}): "
+                f"- [OK] {dp['opord_code']} {dp['dp_code']} ({dp['dp_name']}) [{dp['loop_id']}]: "
                 f"Observed {val}{sig['unit']} (Trigger: {dp['operator']} {dp['threshold_value']})"
             )
 
@@ -161,6 +193,7 @@ def record_variante_action(db_path, event_id, variante_executed):
 def main():
     parser = argparse.ArgumentParser(description="Evaluate Decision Point Gates & Log Triggered Variantes")
     parser.add_argument("--db", default=DEFAULT_DB, help="Path to C2 SQLite database")
+    parser.add_argument("--loop_id", help="Optional loop_id filter for evaluate_all")
     parser.add_argument(
         "--action",
         required=True,
@@ -175,10 +208,12 @@ def main():
     parser.add_argument("--variante_executed", help="Description of executed Variante or next decision cycle")
 
     args = parser.parse_args()
+    if getattr(args, "loop_id", None) and not getattr(args, "all_loops", False):
+        validate_loop(args.db, args.loop_id)
     init_db(args.db)
 
     if args.action == "evaluate_all":
-        evaluate_all(args.db, args.include_drafts)
+        evaluate_all(args.db, args.include_drafts, args.loop_id)
     elif args.action == "trigger_dp":
         if not args.opord or not args.dp_code or args.observed is None:
             print("Error: --opord, --dp_code, and --observed are required.")

@@ -9,13 +9,13 @@ Goal: Formalize threat hypotheses (ME1/ME2), register candidate Courses of Actio
 
 ## Instructions
 
-1. **Define Threats (B2):**
+1. **Define Threats (B2 — tag `--blast_radius` as `LOCAL` or `CROSS_DOMAIN`):**
    ```bash
    python3 skills/threat-wargamer/scripts/wargame.py --action define_threat \
      --opord "OPORD-2026-01" --threat_type "ME1" \
      --title "Fragmented Team Adoption" \
      --description "Squads bypass new workflow due to latency and migration overhead." \
-     --bpr "BPR-1" --severity "HIGH"
+     --bpr "BPR-1" --severity "HIGH" --blast_radius "LOCAL"
    ```
 
 2. **Add Courses of Action (B5 + B6):**

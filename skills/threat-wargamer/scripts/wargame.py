@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Threat Wargamer — ME1/ME2 Threat Modeling & B2 vs. B5 COA Confrontation."""
+"""Threat Wargamer — Multi-Loop ME1/ME2 Threat Modeling & B2 vs. B5 COA Confrontation (v2 Option A)."""
 
 import argparse
 import os
@@ -10,6 +10,7 @@ DEFAULT_DB = os.path.join(os.getcwd(), "state", "c2_state.db")
 VALID_THREATS = ["ME1", "ME2"]
 VALID_MAS = ["MA0", "MA1", "MA2", "MA3"]
 VALID_RESILIENCE = ["NONE", "WEAK", "MODERATE", "STRONG"]
+VALID_BLAST_RADIUS = ["LOCAL", "CROSS_DOMAIN"]
 
 
 def get_conn(db_path):
@@ -17,6 +18,13 @@ def get_conn(db_path):
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def ensure_column(cur, table, col_name, col_def):
+    cur.execute(f"PRAGMA table_info({table})")
+    cols = {r["name"] for r in cur.fetchall()}
+    if col_name not in cols:
+        cur.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}")
 
 
 def init_db(db_path):
@@ -31,6 +39,7 @@ def init_db(db_path):
             description TEXT NOT NULL,
             bpr_code TEXT,
             severity TEXT DEFAULT 'HIGH',
+            blast_radius TEXT DEFAULT 'LOCAL',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(opord_code, threat_type)
         )
@@ -63,6 +72,7 @@ def init_db(db_path):
             UNIQUE(opord_code, ma_code, threat_type)
         )
     """)
+    ensure_column(cur, "threats_me", "blast_radius", "TEXT DEFAULT 'LOCAL'")
     conn.commit()
     conn.close()
 
@@ -73,23 +83,29 @@ def define_threat(db_path, args):
         print(f"Error: --threat_type must be one of {VALID_THREATS}")
         sys.exit(1)
 
+    blast = (args.blast_radius or "LOCAL").upper()
+    if blast not in VALID_BLAST_RADIUS:
+        print(f"Error: --blast_radius must be one of {VALID_BLAST_RADIUS}")
+        sys.exit(1)
+
     conn = get_conn(db_path)
     cur = conn.cursor()
     cur.execute(
         """
-        INSERT INTO threats_me (opord_code, threat_type, title, description, bpr_code, severity)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO threats_me (opord_code, threat_type, title, description, bpr_code, severity, blast_radius)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(opord_code, threat_type) DO UPDATE SET
             title = excluded.title,
             description = excluded.description,
             bpr_code = excluded.bpr_code,
-            severity = excluded.severity
+            severity = excluded.severity,
+            blast_radius = excluded.blast_radius
         """,
-        (args.opord, ttype, args.title, args.description, args.bpr or "", (args.severity or "HIGH").upper()),
+        (args.opord, ttype, args.title, args.description, args.bpr or "", (args.severity or "HIGH").upper(), blast),
     )
     conn.commit()
     conn.close()
-    print(f"Threat '{ttype}' saved for '{args.opord}': {args.title}.")
+    print(f"Threat '{ttype}' [{blast}] saved for '{args.opord}': {args.title}.")
 
 
 def add_coa(db_path, args):
@@ -182,7 +198,7 @@ def get_matrix(db_path, opord_code):
     print(f"=== Wargaming Matrix for {opord_code} ===")
     print("Threats:")
     for t in threats:
-        print(f"  - {t['threat_type']} [{t['severity']}]: {t['title']} — {t['description']}")
+        print(f"  - {t['threat_type']} [{t['severity']} / {t['blast_radius']}]: {t['title']} — {t['description']}")
 
     print("\nCourses of Action & Confrontation:")
     for m in mas:
@@ -212,6 +228,7 @@ def main():
     parser.add_argument("--description", help="Threat or COA description")
     parser.add_argument("--bpr", help="Linked BPR code")
     parser.add_argument("--severity", default="HIGH", help="Threat severity")
+    parser.add_argument("--blast_radius", default="LOCAL", help="LOCAL or CROSS_DOMAIN")
     parser.add_argument("--ma_code", help="MA1, MA2, MA0, or MA3")
     parser.add_argument("--impact", help="Impact on Effet Majeur")
     parser.add_argument("--cost", help="B6 cost & infrastructure envelope")

@@ -13,15 +13,17 @@ Goal: Identify and add Node Points in the reversed cone of uncertainty model and
    - Use `python ../ltv-cone-manager/scripts/manage_cone.py --action get_vision` to check the current LTV model.
    - Receive information from the user about a new technology, legal requirement, or milestone.
 
-2. **Adding a Node Point to the Database**:
-   - Once you identify a node point, add it using the script:
-     `python scripts/add_node.py --action add_node --name "<name>" --description "<description>" --timestamp "<time/stage>"`
-   - You can also save additional information from the ecosystem using the `--metadata '{"key": "value"}'` flag (e.g., links, related technologies).
+2. **Adding, Updating, or Retiring a Node Point (`state/ltv_database.db`, scoped by `--loop_id`):**
+   - Add (with contracted `--baseline_date` for slip tracking):
+     `python3 skills/cone-of-uncertainty/node-point-adder/scripts/add_node.py --loop_id "<id>" --action add_node --name "<name>" --description "<description>" --timestamp "<stage>" --baseline_date "YYYY-MM-DD"`
+   - Update forecast date or status (`ACTIVE`, `ACHIEVED`, `AT_RISK`, `SLIPPED`, `RETIRED`):
+     `python3 skills/cone-of-uncertainty/node-point-adder/scripts/add_node.py --loop_id "<id>" --action update_node --name "<name>" --current_target_date "YYYY-MM-DD" --status "SLIPPED"`
+   - Retire:
+     `python3 skills/cone-of-uncertainty/node-point-adder/scripts/add_node.py --loop_id "<id>" --action retire_node --name "<name>"`
 
-3. **Visualizing Node Points**:
-   - To list current points, use:
-     `python scripts/add_node.py --action get_nodes`
-   - After adding a point, update the model representation (e.g., LTV diagram).
+3. **Visualizing Node Points:**
+   - List for loop (includes computed slip days):
+     `python3 skills/cone-of-uncertainty/node-point-adder/scripts/add_node.py --loop_id "<id>" --action get_nodes` (or `--all_loops`).
 
 ## Constraints
 - A node point must represent a critical gateway in the reversed cone model.

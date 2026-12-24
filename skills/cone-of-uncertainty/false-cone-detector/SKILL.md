@@ -13,14 +13,15 @@ Goal: Recognize, filter, and persistently log false cones (technological hype) i
    - Read the vision and paths (using `manage_cone.py`). Compare the new trend with the target goal (TO-BE).
    - Conduct cross-analysis of the trend to detect an "information bubble".
 
-2. **Logging to the Database**:
-   - If the logical sequence leads to an artificially created state, reject it and save it in the database:
-     `python scripts/log_false_cone.py --action log_cone --name "<trend name>" --reason "<reason for rejection>"`
-   - Add details (e.g., sources of hype) in JSON using the `--metadata` flag.
+2. **Logging & Governed Global Promotion (`state/ltv_database.db`, scoped by `--loop_id`):**
+   - Log locally (or propose global visibility from a child loop with `--propose_global`):
+     `python3 skills/cone-of-uncertainty/false-cone-detector/scripts/log_false_cone.py --loop_id "<id>" --action log_cone --name "<trend name>" --reason "<reason>" [--propose_global]`
+   - Confirm global promotion (**only `top` B2** is permitted):
+     `python3 skills/cone-of-uncertainty/false-cone-detector/scripts/log_false_cone.py --loop_id "top" --action confirm_global --name "<trend name>"`
 
-3. **Review of Rejected Paths**:
-   - To list identified false cones (e.g., before adding a new technology to the LTV, to avoid repeating a mistake), use:
-     `python scripts/log_false_cone.py --action get_cones`
+3. **Review of Rejected Paths:**
+   - Returns local False Cones plus all `CONFIRMED` global False Cones:
+     `python3 skills/cone-of-uncertainty/false-cone-detector/scripts/log_false_cone.py --loop_id "<id>" --action get_cones` (use `--proposed_only` on `top` to review pending proposals).
 
 ## Constraints
 - The assessment must be based on objective verification and data fusion.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MEDO OPORD Builder — 1-Page Decision Report Generator & COMDIV Sign-Off Gate."""
+"""MEDO OPORD Builder — Multi-Loop 1-Page Decision Report Generator & COMDIV Sign-Off Gate (v2 Option A)."""
 
 import argparse
 import os
@@ -7,10 +7,42 @@ import sqlite3
 import sys
 
 DEFAULT_DB = os.path.join(os.getcwd(), "state", "c2_state.db")
-VALID_TRIGGERS = ["EFFET_MAJEUR", "INTELLIGENCE", "DP_TRIGGER"]
+VALID_TRIGGERS = ["EFFET_MAJEUR", "INTELLIGENCE", "DP_TRIGGER", "CHILD_ESCALATION", "PARENT_DIRECTIVE"]
 VALID_DECISIONS = ["APPROVED", "REWORK", "REJECTED"]
+VALID_STATUSES = ["DRAFT", "ACTIVE", "REWORK", "REJECTED", "SUPERSEDED", "REWORK_REQUIRED"]
 VALID_DPS = ["DP1", "DP2", "DP3"]
 VALID_OPERATORS = ["<", "<=", ">", ">=", "=="]
+
+
+def validate_loop(anchor_db, loop_id):
+    """App-level referential check: once a loop registry exists, reject unknown/archived loop_ids.
+
+    'top' is always allowed (v1 compatibility). If no registry is present yet, validation is skipped.
+    """
+    if loop_id == "top":
+        return
+    anchor = os.path.abspath(anchor_db)
+    candidates = [anchor, os.path.join(os.path.dirname(anchor), "c2_state.db")]
+    for path in candidates:
+        if not os.path.exists(path):
+            continue
+        conn = sqlite3.connect(path)
+        try:
+            has = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='loops'").fetchone()
+            if not has:
+                continue
+            if conn.execute("SELECT COUNT(*) FROM loops").fetchone()[0] == 0:
+                return
+            row = conn.execute("SELECT status FROM loops WHERE loop_id = ?", (loop_id,)).fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            print(f"Error: Unknown loop_id '{loop_id}'. Register it first via loop-registry --action add_loop.")
+            sys.exit(1)
+        if row[0] == "ARCHIVED":
+            print(f"Error: Loop '{loop_id}' is ARCHIVED and cannot accept new data.")
+            sys.exit(1)
+        return
 
 
 def get_conn(db_path):
@@ -20,12 +52,21 @@ def get_conn(db_path):
     return conn
 
 
+def ensure_column(cur, table, col_name, col_def):
+    cur.execute(f"PRAGMA table_info({table})")
+    cols = {r["name"] for r in cur.fetchall()}
+    if col_name not in cols:
+        cur.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}")
+
+
 def init_db(db_path):
     conn = get_conn(db_path)
     cur = conn.cursor()
     cur.execute("""
         CREATE TABLE IF NOT EXISTS opords (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            loop_id TEXT NOT NULL DEFAULT 'top',
+            parent_opord_code TEXT DEFAULT '',
             opord_code TEXT UNIQUE NOT NULL,
             title TEXT NOT NULL,
             trigger_type TEXT NOT NULL,
@@ -38,6 +79,7 @@ def init_db(db_path):
             mission TEXT NOT NULL,
             effet_majeur TEXT NOT NULL,
             b6_posture TEXT DEFAULT 'Pending B6 evaluation',
+            parent_contract_impact TEXT DEFAULT 'Within contracted envelope',
             status TEXT DEFAULT 'DRAFT',
             comdiv_decision TEXT DEFAULT 'PENDING',
             selected_ma TEXT DEFAULT '',
@@ -71,6 +113,7 @@ def init_db(db_path):
             description TEXT NOT NULL,
             bpr_code TEXT,
             severity TEXT DEFAULT 'HIGH',
+            blast_radius TEXT DEFAULT 'LOCAL',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(opord_code, threat_type)
         )
@@ -103,6 +146,10 @@ def init_db(db_path):
             UNIQUE(opord_code, ma_code, threat_type)
         )
     """)
+    ensure_column(cur, "opords", "loop_id", "TEXT NOT NULL DEFAULT 'top'")
+    ensure_column(cur, "opords", "parent_opord_code", "TEXT DEFAULT ''")
+    ensure_column(cur, "opords", "parent_contract_impact", "TEXT DEFAULT 'Within contracted envelope'")
+    ensure_column(cur, "threats_me", "blast_radius", "TEXT DEFAULT 'LOCAL'")
     conn.commit()
     conn.close()
 
@@ -118,10 +165,12 @@ def create_opord(db_path, args):
     cur.execute(
         """
         INSERT INTO opords (
-            opord_code, title, trigger_type, trigger_summary, comdiv_role,
-            node_points, baseline, cynefin_domain, cone_index, mission, effet_majeur
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            loop_id, parent_opord_code, opord_code, title, trigger_type, trigger_summary, comdiv_role,
+            node_points, baseline, cynefin_domain, cone_index, mission, effet_majeur, parent_contract_impact
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(opord_code) DO UPDATE SET
+            loop_id = excluded.loop_id,
+            parent_opord_code = excluded.parent_opord_code,
             title = excluded.title,
             trigger_type = excluded.trigger_type,
             trigger_summary = excluded.trigger_summary,
@@ -132,9 +181,12 @@ def create_opord(db_path, args):
             cone_index = excluded.cone_index,
             mission = excluded.mission,
             effet_majeur = excluded.effet_majeur,
+            parent_contract_impact = excluded.parent_contract_impact,
             updated_at = CURRENT_TIMESTAMP
         """,
         (
+            args.loop_id,
+            args.parent_opord or "",
             args.opord,
             args.title,
             ttype,
@@ -146,11 +198,12 @@ def create_opord(db_path, args):
             args.cone_index,
             args.mission,
             args.effet_majeur,
+            args.parent_impact or "Within contracted envelope",
         ),
     )
     conn.commit()
     conn.close()
-    print(f"Draft OPORD '{args.opord}' ({args.title}) saved.")
+    print(f"Draft OPORD '{args.opord}' ({args.title}) saved in loop '{args.loop_id}'.")
 
 
 def update_b6_posture(db_path, opord_code, b6_posture):
@@ -224,7 +277,7 @@ def set_decision(db_path, args):
 
     conn = get_conn(db_path)
     cur = conn.cursor()
-    cur.execute("SELECT cynefin_domain FROM opords WHERE opord_code = ?", (args.opord,))
+    cur.execute("SELECT cynefin_domain, loop_id FROM opords WHERE opord_code = ?", (args.opord,))
     row = cur.fetchone()
     if not row:
         conn.close()
@@ -265,7 +318,30 @@ def set_decision(db_path, args):
     )
     conn.commit()
     conn.close()
-    print(f"COMDIV decision recorded for '{args.opord}': {decision} (Selected MA: {selected_ma or 'N/A'}, Status: {new_status}).")
+    print(
+        f"COMDIV decision recorded for '{args.opord}' [{row['loop_id']}]: "
+        f"{decision} (Selected MA: {selected_ma or 'N/A'}, Status: {new_status})."
+    )
+
+
+def set_status(db_path, opord_code, new_status):
+    st = new_status.upper()
+    if st not in VALID_STATUSES:
+        print(f"Error: --status must be one of {VALID_STATUSES}")
+        sys.exit(1)
+    conn = get_conn(db_path)
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE opords SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE opord_code = ?",
+        (st, opord_code),
+    )
+    if cur.rowcount == 0:
+        conn.close()
+        print(f"Error: OPORD '{opord_code}' not found.")
+        sys.exit(1)
+    conn.commit()
+    conn.close()
+    print(f"OPORD '{opord_code}' status updated to '{st}'.")
 
 
 def render_opord(db_path, opord_code, output_path=None):
@@ -303,9 +379,16 @@ def render_opord(db_path, opord_code, output_path=None):
                 parts.append(f"{tt}: UNSCORED")
         return "; ".join(parts)
 
+    def fmt_threat(tt):
+        if tt not in threats:
+            return "Not defined"
+        t = threats[tt]
+        return f"[{t['blast_radius']}] {t['title']} — {t['description']}"
+
     lines = [
         f"# DECISION REPORT / {op['opord_code']}: {op['title']}",
         "",
+        f"- **Loop:** `{op['loop_id']}` | **Parent OPORD:** `{op['parent_opord_code'] or 'Root / None'}`",
         f"- **Trigger:** `{op['trigger_type']}` — {op['trigger_summary']}",
         f"- **Decision Authority (COMDIV):** {op['comdiv_role']} | **Author (B5):** `b5-planner`",
         f"- **Target LTV Node Point(s):** {op['node_points']}",
@@ -317,8 +400,8 @@ def render_opord(db_path, opord_code, output_path=None):
         "",
         f"- **Operational Baseline:** {op['baseline']}",
         f"- **Cynefin Domain & Cone Index:** {op['cynefin_domain']} | {op['cone_index']}",
-        f"- **ME1 (Most Likely):** {threats['ME1']['title'] + ' — ' + threats['ME1']['description'] if 'ME1' in threats else 'Not defined'}",
-        f"- **ME2 (Most Dangerous):** {threats['ME2']['title'] + ' — ' + threats['ME2']['description'] if 'ME2' in threats else 'Not defined'}",
+        f"- **ME1 (Most Likely):** {fmt_threat('ME1')}",
+        f"- **ME2 (Most Dangerous):** {fmt_threat('ME2')}",
         "",
         "## 2. Mission & Effet Majeur (COMDIV Intent)",
         "",
@@ -355,9 +438,10 @@ def render_opord(db_path, opord_code, output_path=None):
 
     lines.extend([
         "",
-        "## 5. B6 Governance Posture & COMDIV Sign-Off",
+        "## 5. B6 Governance Posture, Parent Contract Impact & COMDIV Sign-Off",
         "",
         f"- **Infrastructure, Security & Compliance (B6):** {op['b6_posture']}",
+        f"- **Parent Contract Impact:** {op['parent_contract_impact']}",
         f"- **COMDIV Verdict:** `{op['comdiv_decision']}` | **Selected MA:** `{op['selected_ma'] or 'Pending'}`",
         f"- **Directives:** {op['directives'] or 'None'}",
         "",
@@ -374,16 +458,19 @@ def render_opord(db_path, opord_code, output_path=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build & Render 1-Page MEDO Decision Reports (OPORDs)")
+    parser = argparse.ArgumentParser(description="Build & Render Multi-Loop 1-Page MEDO Decision Reports (OPORDs)")
     parser.add_argument("--db", default=DEFAULT_DB, help="Path to C2 SQLite database")
+    parser.add_argument("--loop_id", default="top", help="Target loop ID (default: top)")
     parser.add_argument(
         "--action",
         required=True,
-        choices=["create_opord", "update_b6_posture", "attach_dp", "set_decision", "render_opord"],
+        choices=["create_opord", "update_b6_posture", "attach_dp", "set_decision", "set_status", "render_opord"],
     )
     parser.add_argument("--opord", required=True, help="Unique OPORD code (e.g., OPORD-2026-01)")
+    parser.add_argument("--parent_opord", help="Parent OPORD code authorizing this loop")
+    parser.add_argument("--parent_impact", help="Assessment of impact on active parent loop_contracts")
     parser.add_argument("--title", help="Initiative title")
-    parser.add_argument("--trigger_type", help="EFFET_MAJEUR, INTELLIGENCE, or DP_TRIGGER")
+    parser.add_argument("--trigger_type", help="EFFET_MAJEUR, INTELLIGENCE, DP_TRIGGER, CHILD_ESCALATION, or PARENT_DIRECTIVE")
     parser.add_argument("--trigger_summary", help="Summary of the triggering event")
     parser.add_argument("--comdiv_role", help="Human decision authority title")
     parser.add_argument("--node_points", help="Target LTV Node Point(s)")
@@ -401,11 +488,14 @@ def main():
     parser.add_argument("--threshold", type=float, help="Numeric threshold value")
     parser.add_argument("--variante", help="Pre-planned Variante / next loop action")
     parser.add_argument("--decision", help="APPROVED, REWORK, or REJECTED")
+    parser.add_argument("--status", help="Target OPORD status for set_status (e.g., SUPERSEDED, REWORK_REQUIRED)")
     parser.add_argument("--selected_ma", help="Selected MA code (e.g., MA1)")
     parser.add_argument("--directives", help="Special COMDIV directives")
     parser.add_argument("--output", help="Optional Markdown file path to write rendered OPORD")
 
     args = parser.parse_args()
+    if getattr(args, "loop_id", None) and not getattr(args, "all_loops", False):
+        validate_loop(args.db, args.loop_id)
     init_db(args.db)
 
     if args.action == "create_opord":
@@ -433,6 +523,11 @@ def main():
             print("Error: --decision is required.")
             sys.exit(1)
         set_decision(args.db, args)
+    elif args.action == "set_status":
+        if not args.status:
+            print("Error: --status is required.")
+            sys.exit(1)
+        set_status(args.db, args.opord, args.status)
     elif args.action == "render_opord":
         render_opord(args.db, args.opord, args.output)
 

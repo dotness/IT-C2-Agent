@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-12-22
+
+### Added
+- **Option A Hierarchical Multi-Loop Architecture** (`design/DESIGN_v2.md` and interactive simulator `design/design_v2.html`): supports nested C2 loops (e.g., `sec-compliance`, `data-apps` rolling up into `top`) scoped by `--loop_id` inside modular shared SQLite stores (`state/ltv_database.db` and `state/c2_state.db`).
+- **`loop-registry` skill (`skills/loop-registry/scripts/manage_loops.py`):** registers loop hierarchies (`loops`), persistent top-down parent constraints (`loop_contracts`), and bottom-up significance rules (`loop_dependencies`) with app-level cross-DB referential validation.
+- **`loop-escalator` skill (`skills/loop-escalator/scripts/evaluate_escalation.py`):** implements the **Stage 5 Significance & Escalation Gate** (`ABSORB_LOCAL`, `ESCALATE_PARENT`, `CASCADE_CHILDREN`, and `evaluate_rollup` for cumulative sibling drift) with Strict Stage 5 enforcement (requires local COMDIV sign-off), hop-cap anti-oscillation (`hop_count <= 4`), and automatic superseding of overridden child OPORDs (`SUPERSEDED` / `REWORK_REQUIRED`).
+- **Migration utility (`scripts/migrate_v1_to_v2.py`):** zero-downtime migration from `v1.0.0` single-loop DBs to `v2.0.0` Option A (`loop_id = 'top'`).
+- **v2 Multi-Loop E2E Test Suite (`tests/test_e2e_v2_multiloop.py`):** covers local absorption, bottom-up escalation + sibling cascade, governed global False Cones, cumulative roll-up drift, negative guardrails, and migration.
+
+### Changed
+- Consolidated all LTV Cone-of-Uncertainty state (including `cynefin_assessments` and `ooda_loops`) into `state/ltv_database.db` with `--loop_id` scoping (default `top` for backward compatibility).
+- Extended `node-point-adder` (`add_node.py`) with `baseline_date`, `current_target_date`, `status` (`ACTIVE|ACHIEVED|AT_RISK|SLIPPED|RETIRED`), deterministic slip-day computation, and `update_node` / `retire_node` actions.
+- Extended `false-cone-detector` (`log_false_cone.py`) with governed global promotion (`global_status`: `LOCAL|PROPOSED|CONFIRMED`; children propose, only `top` B2 confirms).
+- Updated `bpr-tracker`, `liaison-report-ingestor`, `threat-wargamer` (`--blast_radius LOCAL|CROSS_DOMAIN`), `medo-opord-builder` (`CHILD_ESCALATION`/`PARENT_DIRECTIVE`, `parent_opord_code`, `parent_contract_impact`, `set_status`), and `dp-gate-evaluator` for multi-loop operation.
+- Updated `AGENTS.md`, `agents/*.md`, and `skills/c2-decision-loop/SKILL.md` with Stage 5, cross-cutting intake routing to `top`, and auto-chaining to the next human COMDIV Gate.
+
 ## [1.0.0] - 2026-12-19
 
 ### Added

@@ -1,10 +1,10 @@
 # DECISION REPORT / OPORD-{{OPORD_ID}}: {{TITLE}}
 
+- **Loop:** `{{LOOP_ID}}` | **Parent OPORD:** `{{PARENT_OPORD}}`
 - **Trigger:** `{{TRIGGER_TYPE}}` — {{TRIGGER_SUMMARY}}
-- **Decision Authority (COMDIV):** {{COMDIV_ROLE}}
-- **Author (B5):** `b5-planner`
+- **Decision Authority (COMDIV):** {{COMDIV_ROLE}} | **Author (B5):** `b5-planner`
 - **Target LTV Node Point(s):** {{NODE_POINTS}}
-- **Status:** `{{STATUS}}`
+- **Status:** `{{STATUS}}` | **COMDIV Verdict:** `{{COMDIV_DECISION}}`
 
 ---
 
@@ -12,8 +12,8 @@
 
 - **Operational Baseline:** {{BASELINE}}
 - **Cynefin Domain & Cone Index:** {{CYNEFIN_DOMAIN}} | {{CONE_INDEX}}
-- **ME1 (Most Likely Threat):** {{ME1_SUMMARY}}
-- **ME2 (Most Dangerous Threat):** {{ME2_SUMMARY}}
+- **ME1 (Most Likely Threat):** `[{{ME1_BLAST_RADIUS}}]` {{ME1_SUMMARY}}
+- **ME2 (Most Dangerous Threat):** `[{{ME2_BLAST_RADIUS}}]` {{ME2_SUMMARY}}
 
 ## 2. Mission & Effet Majeur (COMDIV Intent)
 
@@ -37,9 +37,9 @@
 | **DP2 (Scale-Up)** | {{DP2_TRIGGER}} | {{DP2_VARIANTE}} |
 | **DP3 (Stop / Kill)** | {{DP3_TRIGGER}} | {{DP3_VARIANTE}} |
 
-## 5. B6 Governance Posture & COMDIV Decision
+## 5. B6 Governance Posture, Parent Contract Impact & COMDIV Decision
 
 - **Infrastructure, Security & Compliance (B6):** {{B6_POSTURE}}
-- **COMDIV Verdict:** `{{COMDIV_DECISION}}`
-- **Selected Course of Action:** `{{SELECTED_MA}}`
+- **Parent Contract Impact:** {{PARENT_CONTRACT_IMPACT}}
+- **COMDIV Verdict:** `{{COMDIV_DECISION}}` | **Selected Course of Action:** `{{SELECTED_MA}}`
 - **Directives:** {{DIRECTIVES}}

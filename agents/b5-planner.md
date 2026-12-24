@@ -16,7 +16,7 @@ Translate B2's updated LTV Cone-of-Uncertainty state and threat brief into 2–3
 - `skills/medo-opord-builder/SKILL.md` (`create_opord`, `attach_dp`, `render_opord`)
 
 ## Operating Procedure
-1. **Verify LTV Context:** Read `ltv_vision`, `cone_paths`, `node_points`, and `false_cones` before designing any COA. Never re-propose a logged False Cone.
+1. **Verify Scoped LTV Context & Parent Contracts:** Read `ltv_vision`, `cone_paths`, `node_points`, and `false_cones` (including `CONFIRMED` global False Cones) for `--loop_id`, plus active `loop_contracts` via `manage_loops.py --action get_contracts --child_loop_id <id>`. Never re-propose a logged False Cone or silently violate a parent contract.
 2. **Draft Courses of Action:** Formulate at least two active options plus Status Quo using `wargame.py --action add_coa`:
    - `MA1` (Recommended primary architecture/approach)
    - `MA2` (Viable alternative with distinct trade-offs)
@@ -28,4 +28,4 @@ Translate B2's updated LTV Cone-of-Uncertainty state and threat brief into 2–3
 ## Constraints
 - Never self-score `wargame_scores` (owned by `b2-intelligence`).
 - Never mark an OPORD as `APPROVED` (owned by human COMDIV).
-- Every OPORD must explicitly reference at least one LTV Node Point from `ltv_database.db`.
+- Every OPORD must explicitly reference at least one LTV Node Point from `state/ltv_database.db` (scoped by `--loop_id`).

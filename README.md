@@ -1,10 +1,14 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="IT C2 Decision Agent Logo" width="160" />
+</p>
+
 # IT C2 Decision Agent
 
 A declarative, domain-agnostic **Command & Control (C2) Decision-Making Agent** for general IT organizations.
 
 Defined through Markdown agent charters (`.md`), specialized sub-agents, and zero-dependency Python CLI skills backed by SQLite, the IT C2 Agent implements an event-driven **MEDO + Long Term Vision (LTV)** decision loop powered by [Cone-of-Uncertainty](https://github.com/dotness/Cone-of-Uncertainty).
 
-> **Design Docs:** Read [design/DESIGN.md](design/DESIGN.md) or open [design/design.html](design/design.html) in any browser for an interactive visual walkthrough.
+> **Design Docs:** Read [design/DESIGN_v2.md](design/DESIGN_v2.md) (v2 Option A multi-loop) or open [design/design_v2.html](design/design_v2.html) in any browser for an interactive multi-loop simulator. *(Legacy v1 single-loop spec: [design/DESIGN.md](design/DESIGN.md) / [design/design.html](design/design.html).)*
 
 ---
 
@@ -46,27 +50,34 @@ it-c2-agent/
 ├── .agents/
 │   └── skills.json                  # Registers all workspace skills for /skill discovery
 ├── design/
-│   ├── DESIGN.md                    # Full architecture & flow specification
-│   └── design.html                  # Self-contained interactive HTML viewer
+│   ├── DESIGN.md                    # v1 single-loop architecture specification
+│   ├── design.html                  # v1 interactive HTML viewer
+│   ├── DESIGN_v2.md                 # v2 Option A hierarchical multi-loop specification
+│   └── design_v2.html               # v2 interactive multi-loop simulator & schema viewer
+├── scripts/
+│   └── migrate_v1_to_v2.py          # Zero-downtime v1 -> v2 SQLite migration utility
 ├── agents/                          # Specialized sub-agent definitions
-│   ├── cem-orchestrator.md          # Trigger intake & loop orchestration
-│   ├── b2-intelligence.md           # LTV Cone-of-Uncertainty & ME1/ME2 red-team
+│   ├── cem-orchestrator.md          # Trigger intake, loop routing & Stage 5 orchestration
+│   ├── b2-intelligence.md           # Scoped LTV Cone-of-Uncertainty & ME1/ME2 red-team
 │   ├── b5-planner.md                # COA (MA1/MA2/MA0) & Decision Report author
 │   ├── b6-infra-support.md          # Capacity, cost, security & compliance envelopes
 │   └── ol-liaison-sensor.md         # 5-Line field reports & feasibility checks
 ├── skills/
 │   ├── c2-decision-loop/            # Top-level orchestrator (/c2-decision-loop)
-│   ├── cone-of-uncertainty/         # 6 LTV skills (Cynefin, Cone, Nodes, False Cones, OODA)
+│   ├── cone-of-uncertainty/         # 6 multi-loop LTV skills (Cynefin, Cone, Nodes, False Cones, OODA)
 │   ├── bpr-tracker/                 # Priority Intelligence Requirements & telemetry
 │   ├── liaison-report-ingestor/     # 5-Line CR ingestion & No-Watermelon audit
-│   ├── threat-wargamer/             # ME1/ME2 threats & B2 vs. B5 wargaming
+│   ├── threat-wargamer/             # ME1/ME2 threats (LOCAL/CROSS_DOMAIN) & B2 vs. B5 wargaming
 │   ├── medo-opord-builder/          # 1-Page MEDO Decision Report & COMDIV sign-off
-│   └── dp-gate-evaluator/           # Decision Point (DP1/DP2/DP3) threshold evaluator
+│   ├── dp-gate-evaluator/           # Decision Point (DP1/DP2/DP3) threshold evaluator
+│   ├── loop-registry/               # Multi-loop hierarchy, loop_contracts & loop_dependencies
+│   └── loop-escalator/              # Stage 5 Significance Gate, escalation, cascade & roll-up drift
 ├── templates/
 │   ├── cr-liaison-template.md       # 5-Line Field Report template
 │   └── decision-report-template.md  # 1-Page MEDO Decision Report template
 └── tests/
-    └── test_e2e_decision_loop.py    # Full end-to-end verification suite
+    ├── test_e2e_decision_loop.py    # v1 backward-compatibility E2E verification suite
+    └── test_e2e_v2_multiloop.py     # v2 multi-loop, escalation, cascade & migration E2E suite
 ```
 
 ---
@@ -82,7 +93,7 @@ it-c2-agent/
 
 ### Option A: With an AI Agent via `/c2-decision-loop` (Recommended)
 
-`.agents/skills.json` automatically registers the top-level orchestrator skill and all 11 individual skills for workspace discovery. You can trigger the full decision loop directly with `/c2-decision-loop`:
+`.agents/skills.json` automatically registers the top-level orchestrator skill and all 13 individual skills (including `loop-registry` and `loop-escalator`) for workspace discovery. You can trigger the full decision loop directly with `/c2-decision-loop`:
 
 1. **Effet Majeur / Strategic Intent Change:**
    ```text
@@ -105,7 +116,7 @@ When the agent finishes Stage 4, review the rendered **1-Page MEDO Decision Repo
 
 ### Option B: Directly via Skill CLI Scripts
 
-All persistent state is stored in `state/c2_state.db` and `ltv_database.db` (both git-ignored). Run the full decision loop step-by-step:
+All persistent state is stored in `state/c2_state.db` and `state/ltv_database.db` (both git-ignored, scoped by `--loop_id`, defaulting to `top`). Run the full decision loop step-by-step:
 
 #### 1. Trigger Intake & Ground-Truth Telemetry (OL + B2)
 ```bash
@@ -222,12 +233,13 @@ python3 skills/dp-gate-evaluator/scripts/evaluate_dp.py --action evaluate_all
 
 ---
 
-## Running the End-to-End Test
+## Running the End-to-End Tests
 
-Run the isolated end-to-end test suite (uses a temporary directory and does not pollute `state/`):
+Run both isolated end-to-end test suites (each uses a temporary directory and does not pollute `state/`):
 
 ```bash
 python3 tests/test_e2e_decision_loop.py
+python3 tests/test_e2e_v2_multiloop.py
 ```
 
 ---

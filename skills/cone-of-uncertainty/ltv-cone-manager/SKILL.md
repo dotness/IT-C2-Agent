@@ -5,25 +5,21 @@ description: Creates and updates the Cone of Uncertainty model for Long Term Vis
 
 # LTV Cone Manager Skill
 
-Goal: Create, read, and update the Cone of Uncertainty model to support Long Term Vision (LTV) planning for computer systems. The model's state is persistently stored in an SQLite database (`ltv_database.db`).
+Goal: Create, read, and update the multi-loop Cone of Uncertainty model to support Long Term Vision (LTV) planning for IT systems. State is persistently stored in `state/ltv_database.db` and scoped by `--loop_id` (default: `top`).
 
 ## Instructions
 
 1. **Initialization / Reading State**:
-   - Before creating a new model, always check the current state of the database using the `scripts/manage_cone.py` script.
-   - Run `python scripts/manage_cone.py --action get_vision` to read the current AS-IS and TO-BE vision.
+   - Always scope reads and writes with `--loop_id <id>` (default `top`):
+   - `python3 skills/cone-of-uncertainty/ltv-cone-manager/scripts/manage_cone.py --loop_id "<id>" --action get_vision`
 
 2. **Setting or Updating the Vision**:
-   - If the user provides a new initial state (AS-IS) or target state (TO-BE), use the script to save it:
-   - Run `python scripts/manage_cone.py --action set_vision --as_is "<as-is description>" --to_be "<to-be description>"`
+   - `python3 skills/cone-of-uncertainty/ltv-cone-manager/scripts/manage_cone.py --loop_id "<id>" --action set_vision --as_is "<as-is>" --to_be "<to-be>"`
 
-3. **Creating Paths (Traditional Cone and Reversed Cone)**:
-   - To add a new possible development path (traditional cone), run:
-     `python scripts/manage_cone.py --action add_path --name "<name>" --description "<description>" --status "hypothetical"`
-   - When working backward from the target state (TO-BE) and determining that a path leads to the goal (reversed cone), update its status:
-     `python scripts/manage_cone.py --action update_path_status --name "<name>" --status "aligned"`
-   - When determining that it does not lead to the goal, mark it:
-     `python scripts/manage_cone.py --action update_path_status --name "<name>" --status "eliminated"`
+3. **Creating & Updating Paths**:
+   - Add: `python3 skills/cone-of-uncertainty/ltv-cone-manager/scripts/manage_cone.py --loop_id "<id>" --action add_path --name "<name>" --description "<description>" --status "hypothetical"`
+   - Re-classify: `python3 skills/cone-of-uncertainty/ltv-cone-manager/scripts/manage_cone.py --loop_id "<id>" --action update_path_status --name "<name>" --status "aligned|eliminated"`
+   - List: `--action get_all_paths` (add `--all_loops` to view across all loops).
 
 4. **Correction against the AI Ecosystem**:
    - Use statuses to reflect the real direction of the market. Paths can have arbitrary JSON metadata assigned (using the `--metadata '{"key": "value"}'` argument).

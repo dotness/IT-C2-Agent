@@ -9,9 +9,9 @@ Goal: Capture unvarnished 5-Line field reports (*CR de Liaison*) from autonomous
 
 ## Instructions
 
-1. **Submit a 5-Line Field Report:**
+1. **Submit a 5-Line Field Report (scoped by `--loop_id`, default `top`):**
    ```bash
-   python3 skills/liaison-report-ingestor/scripts/ingest_cr.py --action submit_cr \
+   python3 skills/liaison-report-ingestor/scripts/ingest_cr.py --loop_id "top" --action submit_cr \
      --team "Platform-Core" --opord "OPORD-2026-01" \
      --adoption "42/120 active users (35%)" --adoption_pct 35 \
      --velocity "PR review latency cut by 18%" \
@@ -22,8 +22,9 @@ Goal: Capture unvarnished 5-Line field reports (*CR de Liaison*) from autonomous
 
 2. **Audit for No-Watermelon Anomalies:**
    ```bash
-   python3 skills/liaison-report-ingestor/scripts/ingest_cr.py --action audit_watermelon
+   python3 skills/liaison-report-ingestor/scripts/ingest_cr.py --loop_id "top" --action audit_watermelon
    ```
+   *(Pass `--all_loops` to audit across all loops.)*
 
 3. **Retrieve Field Reports:**
    ```bash

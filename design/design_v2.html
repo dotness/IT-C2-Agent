@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT C2 Agent v2 — Option A Hierarchical Multi-Loop Architecture</title>
+  <style>
+    :root {
+      --bg: #070c18;
+      --bg-grid: rgba(56, 189, 248, 0.045);
+      --surface: #0f172a;
+      --surface-2: #162138;
+      --surface-3: #1c2a46;
+      --border: #243554;
+      --border-strong: #3b5788;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.15);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.15);
+      --radius: 14px;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 12, 24, 0.88);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 13px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(167, 139, 250, 0.28));
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 8px;
+      transition: all 0.16s ease;
+    }
+    .nav-links a:hover { color: var(--text); background: var(--surface-2); }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 36px 24px 80px; }
+
+    .hero {
+      padding: 34px 36px 30px;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at top right, rgba(56, 189, 248, 0.16), transparent 46%),
+        radial-gradient(circle at bottom left, rgba(167, 139, 250, 0.14), transparent 46%),
+        var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 40px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(1.85rem, 3.1vw, 2.65rem);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      max-width: 880px;
+      font-size: 1rem;
+      margin-bottom: 22px;
+    }
+
+    .hero-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--text);
+    }
+    .pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    section { margin-bottom: 56px; scroll-margin-top: 82px; }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    h2 { font-size: 1.52rem; font-weight: 700; letter-spacing: -0.015em; }
+    .section-sub { color: var(--text-muted); font-size: 0.92rem; max-width: 680px; }
+
+    .tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .tag-cyan { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .tag-violet { background: var(--violet-soft); color: var(--violet); border: 1px solid rgba(167, 139, 250, 0.35); }
+    .tag-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .tag-rose { background: var(--rose-soft); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.35); }
+
+    /* Interactive Scenario Simulator */
+    .sim-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .sim-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sim-tab {
+      flex: 1;
+      min-width: 240px;
+      text-align: left;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 15px;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.18s ease;
+    }
+    .sim-tab:hover { border-color: var(--border-strong); background: var(--surface-3); }
+    .sim-tab.active {
+      border-color: var(--cyan);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(167, 139, 250, 0.08));
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+    .sim-tab-title { font-weight: 700; font-size: 0.94rem; margin: 6px 0 3px; display: block; }
+    .sim-tab-sub { font-size: 0.8rem; color: var(--text-muted); display: block; }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(330px, 0.85fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1040px) { .sim-grid { grid-template-columns: 1fr; } }
+
+    .svg-box {
+      background: #091020;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+
+    svg.topo-svg { width: 100%; height: auto; display: block; min-width: 680px; }
+
+    .loop-card-svg { transition: all 0.25s ease; }
+    .loop-card-svg.dim { opacity: 0.36; }
+    .loop-card-svg.active rect.main-frame {
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.5));
+    }
+    .loop-card-svg.alert rect.main-frame {
+      stroke: #fb7185;
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 14px rgba(251, 113, 133, 0.55));
+    }
+    .loop-card-svg.success rect.main-frame {
+      stroke: #34d399;
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 14px rgba(52, 211, 153, 0.5));
+    }
+
+    .flow-edge {
+      transition: opacity 0.25s ease, stroke-width 0.25s ease;
+      opacity: 0.18;
+    }
+    .flow-edge.active {
+      opacity: 1;
+      stroke-width: 3.4;
+      stroke-dasharray: 8 6;
+      animation: dashFlow 0.9s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+
+    .step-inspector {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .btn-row { display: flex; gap: 6px; }
+    .ctrl-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .ctrl-btn:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+    .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .ctrl-btn.primary { background: var(--cyan-soft); border-color: var(--cyan); color: var(--cyan); }
+
+    .step-dots { display: flex; gap: 6px; }
+    .step-dot {
+      height: 6px;
+      flex: 1;
+      border-radius: 999px;
+      background: var(--border);
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .step-dot.done { background: rgba(56, 189, 248, 0.45); }
+    .step-dot.current { background: var(--cyan); }
+
+    .step-title { font-size: 1.12rem; font-weight: 700; line-height: 1.3; }
+    .step-body { font-size: 0.9rem; color: var(--text-muted); }
+
+    .db-delta {
+      background: #080d1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+    .db-delta-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .gate-verdict {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .verdict-local { background: var(--emerald-soft); border: 1px solid rgba(52, 211, 153, 0.4); color: var(--emerald); }
+    .verdict-escalate { background: var(--rose-soft); border: 1px solid rgba(251, 113, 133, 0.45); color: var(--rose); }
+    .verdict-cascade { background: var(--amber-soft); border: 1px solid rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .verdict-neutral { background: var(--cyan-soft); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--cyan); }
+
+    /* Impact on Current Loop (v1 -> v2) */
+    .impact-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) { .impact-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .stage-diff-list { display: grid; gap: 12px; }
+    .stage-diff {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .stage-diff:hover { border-color: var(--border-strong); }
+    .stage-diff.active { border-color: var(--cyan); background: var(--surface-3); }
+    .stage-diff.new-stage { border-left: 4px solid var(--amber); }
+    .stage-diff.mod-stage { border-left: 4px solid var(--cyan); }
+
+    .stage-diff-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .stage-diff-title { font-weight: 700; font-size: 0.95rem; }
+    .stage-diff p { font-size: 0.85rem; color: var(--text-muted); }
+
+    /* Schema Section */
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+    .schema-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .schema-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .schema-table {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .schema-table:last-child { margin-bottom: 0; }
+    .schema-table.is-new { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.05); }
+    .schema-table-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .table-name { font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; }
+    .table-cols { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; }
+    .col-hi { color: var(--cyan); font-weight: 600; }
+    .col-new { color: var(--amber); font-weight: 600; }
+
+    /* Guardrails */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 1024px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .grid-4 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card h3 { font-size: 1rem; margin: 10px 0 6px; }
+    .card p { font-size: 0.87rem; color: var(--text-muted); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 22px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: var(--text-dim);
+      font-size: 0.84rem;
+    }
+    footer code { color: var(--cyan); font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">C2 v2</span>
+        <span>IT C2 Agent — Option A Hierarchical Multi-Loop Design</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#simulator">Live Multi-Loop Simulator</a>
+        <a href="#loop-impact">v1 → v2 Loop Impact</a>
+        <a href="#schema">Option A Shared DB</a>
+        <a href="#guardrails">Stability Guardrails</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="eyebrow">Design Proposal v2.0.0 // Option A (Shared DB + loop_id + Significance Gate)</div>
+      <h1>Hierarchical Multi-Loop C2 &amp; Nested LTV Cones</h1>
+      <p>
+        Split your IT decision landscape into specialized loops—such as <strong>Security &amp; Compliance</strong> and <strong>Data &amp; Customer Apps</strong>—each
+        maintaining its own <strong>Cone of Uncertainty</strong> and local COMDIV cadence, while rolling up into an
+        <strong>Enterprise Top Loop</strong>. A quantitative <strong>Significance Gate</strong> absorbs routine local changes
+        and only escalates bottom-up when a parent contract, Node Point, or cross-domain threat is breached.
+      </p>
+      <div class="hero-pills">
+        <div class="pill"><span class="dot" style="background: var(--cyan);"></span>Scoped Shared DB (<code>--loop_id</code>)</div>
+        <div class="pill"><span class="dot" style="background: var(--emerald);"></span>Local Absorption by Default</div>
+        <div class="pill"><span class="dot" style="background: var(--rose);"></span>Contract-Driven Bottom-Up Escalation</div>
+        <div class="pill"><span class="dot" style="background: var(--amber);"></span>Parent-Arbitrated Sibling Cascades</div>
+      </div>
+    </section>
+
+    <!-- Section 1: Interactive Multi-Loop Scenario Simulator -->
+    <section id="simulator">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">01 // Interactive Walkthrough &amp; Use Examples</div>
+          <h2>Multi-Loop Hierarchy &amp; Live Scenario Simulator</h2>
+        </div>
+        <p class="section-sub">Pick a real-world scenario below and step through how intelligence flows, mutates SQLite state, and either stays local or cascades across loops.</p>
+      </div>
+
+      <div class="sim-shell">
+        <div class="sim-tabs">
+          <button class="sim-tab active" data-scenario="ex1">
+            <span class="tag tag-emerald">Example 1 · Absorbed Locally</span>
+            <span class="sim-tab-title">Data ETL Connector Swap (+15m Batch)</span>
+            <span class="sim-tab-sub">Minor local change stays inside Data &amp; Apps SLA envelope; Top &amp; Security untouched.</span>
+          </button>
+          <button class="sim-tab" data-scenario="ex2">
+            <span class="tag tag-rose">Example 2 · Escalate &amp; Cascade</span>
+            <span class="sim-tab-title">Strict Data-Residency Mandate (+75d Slip)</span>
+            <span class="sim-tab-sub">Security breaches parent audit contract → Top pivots to Sovereign Tenants → Data &amp; Apps adapts to Federated Queries.</span>
+          </button>
+          <button class="sim-tab" data-scenario="ex3">
+            <span class="tag tag-violet">Example 3 · Global False Cone</span>
+            <span class="sim-tab-title">Hyped "Zero-Governance Data Mesh" Rejected</span>
+            <span class="sim-tab-sub">Data &amp; Apps B2 logs global False Cone; protects Security &amp; Top without firing a parent cycle.</span>
+          </button>
+        </div>
+
+        <div class="sim-grid">
+          <!-- Interactive Topology SVG -->
+          <div class="svg-box">
+            <svg class="topo-svg" viewBox="0 0 820 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hierarchical Multi-Loop Topology Diagram">
+              <defs>
+                <marker id="m-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+                <marker id="m-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185" />
+                </marker>
+                <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+                </marker>
+                <marker id="m-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+                </marker>
+                <marker id="m-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa" />
+                </marker>
+              </defs>
+
+              <!-- TOP LOOP -->
+              <g id="node-top" class="loop-card-svg">
+                <rect class="main-frame" x="180" y="18" width="460" height="126" rx="16" fill="#131f38" stroke="#38bdf8" stroke-width="2.2" />
+                <text x="202" y="42" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="700">TOP LOOP // loop_id = "top" (COMDIV: CIO)</text>
+                <text x="202" y="66" fill="#f8fafc" font-family="sans-serif" font-size="15.5" font-weight="700">Enterprise Digital Platform 2027 (Master LTV)</text>
+                <rect x="202" y="80" width="204" height="46" rx="8" fill="#0b1326" stroke="#243554" />
+                <text x="212" y="98" fill="#94a3b8" font-family="monospace" font-size="9.5">TARGET NODE POINT</text>
+                <text id="top-np-text" x="212" y="115" fill="#e2e8f0" font-family="monospace" font-size="10.5">NP-TOP-EU-Launch-Q3 (ACTIVE)</text>
+                <rect x="418" y="80" width="200" height="46" rx="8" fill="#0b1326" stroke="#243554" />
+                <text x="428" y="98" fill="#94a3b8" font-family="monospace" font-size="9.5">ACTIVE OPORD / MA</text>
+                <text id="top-ma-text" x="428" y="115" fill="#34d399" font-family="monospace" font-size="10.5">MA1: Centralized Lake Q3</text>
+              </g>
+
+              <!-- MIDDLE BUS: loop_dependencies & escalation_events -->
+              <g id="node-bus" class="loop-card-svg">
+                <rect class="main-frame" x="150" y="204" width="520" height="68" rx="12" fill="#1d1832" stroke="#a78bfa" stroke-width="2" />
+                <text x="410" y="228" text-anchor="middle" fill="#a78bfa" font-family="monospace" font-size="11" font-weight="700">STAGE 5 // SIGNIFICANCE GATE &amp; ESCALATION BUS (loop-escalator)</text>
+                <text id="bus-status-text" x="410" y="252" text-anchor="middle" fill="#ddd6fe" font-family="monospace" font-size="10.5">Contracts: Audit slip &gt; 14d · Critical Gaps &gt; 2 · Cross-Domain ME2</text>
+              </g>
+
+              <!-- CHILD LOOP 1: SECURITY & COMPLIANCE -->
+              <g id="node-sec" class="loop-card-svg">
+                <rect class="main-frame" x="24" y="344" width="366" height="148" rx="16" fill="#132033" stroke="#38bdf8" stroke-width="2" />
+                <text x="44" y="368" fill="#38bdf8" font-family="monospace" font-size="10.5" font-weight="700">CHILD LOOP // loop_id = "sec-compliance" (CISO)</text>
+                <text x="44" y="391" fill="#f8fafc" font-family="sans-serif" font-size="14.5" font-weight="700">Security &amp; Compliance LTV Cone</text>
+                <rect x="44" y="404" width="326" height="32" rx="7" fill="#0b1326" stroke="#243554" />
+                <text id="sec-np-text" x="54" y="424" fill="#e2e8f0" font-family="monospace" font-size="10">NP-SEC-Audit-Cert: 2027-06-01 (ACTIVE)</text>
+                <rect x="44" y="444" width="326" height="32" rx="7" fill="#0b1326" stroke="#243554" />
+                <text id="sec-bpr-text" x="54" y="464" fill="#94a3b8" font-family="monospace" font-size="10">BPR-SEC-CRITICAL-GAPS: 1 | Central-IAM (aligned)</text>
+              </g>
+
+              <!-- CHILD LOOP 2: DATA & CUSTOMER APPS -->
+              <g id="node-data" class="loop-card-svg">
+                <rect class="main-frame" x="430" y="344" width="366" height="148" rx="16" fill="#132033" stroke="#38bdf8" stroke-width="2" />
+                <text x="450" y="368" fill="#38bdf8" font-family="monospace" font-size="10.5" font-weight="700">CHILD LOOP // loop_id = "data-apps" (Head of Data)</text>
+                <text x="450" y="391" fill="#f8fafc" font-family="sans-serif" font-size="14.5" font-weight="700">Data &amp; Customer Apps LTV Cone</text>
+                <rect x="450" y="404" width="326" height="32" rx="7" fill="#0b1326" stroke="#243554" />
+                <text id="data-np-text" x="460" y="424" fill="#e2e8f0" font-family="monospace" font-size="10">NP-DATA-Analytics-v2: Central Lake (ACTIVE)</text>
+                <rect x="450" y="444" width="326" height="32" rx="7" fill="#0b1326" stroke="#243554" />
+                <text id="data-bpr-text" x="460" y="464" fill="#94a3b8" font-family="monospace" font-size="10">False Cones: 0 | Central-PII-Warehouse (aligned)</text>
+              </g>
+
+              <!-- EDGES -->
+              <!-- SEC -> BUS (Upward Evaluation / Escalation) -->
+              <path id="edge-sec-up" class="flow-edge" d="M 195 344 L 195 304 Q 195 288 220 288 L 285 288 L 285 276" fill="none" stroke="#fb7185" stroke-width="2.6" marker-end="url(#m-rose)" />
+              <!-- BUS -> TOP (Escalate Parent) -->
+              <path id="edge-bus-top" class="flow-edge" d="M 355 204 L 355 148" fill="none" stroke="#fb7185" stroke-width="2.6" marker-end="url(#m-rose)" />
+              <!-- TOP -> BUS (Downward Directive) -->
+              <path id="edge-top-bus" class="flow-edge" d="M 465 144 L 465 200" fill="none" stroke="#fbbf24" stroke-width="2.6" marker-end="url(#m-amber)" />
+              <!-- BUS -> SEC (Directive to SEC) -->
+              <path id="edge-bus-sec" class="flow-edge" d="M 340 272 L 340 308 L 265 308 L 265 340" fill="none" stroke="#fbbf24" stroke-width="2.6" marker-end="url(#m-amber)" />
+              <!-- BUS -> DATA (Directive to DATA) -->
+              <path id="edge-bus-data" class="flow-edge" d="M 525 272 L 525 308 L 605 308 L 605 340" fill="none" stroke="#fbbf24" stroke-width="2.6" marker-end="url(#m-amber)" />
+              <!-- DATA -> BUS (DATA Evaluation / Global False Cone) -->
+              <path id="edge-data-up" class="flow-edge" d="M 655 344 L 655 304 Q 655 288 630 288 L 575 288 L 575 276" fill="none" stroke="#a78bfa" stroke-width="2.6" marker-end="url(#m-violet)" />
+              <!-- Local Absorb Loop on DATA -->
+              <path id="edge-data-local" class="flow-edge" d="M 520 492 C 520 516, 690 516, 690 496" fill="none" stroke="#34d399" stroke-width="2.6" marker-end="url(#m-emerald)" />
+              <!-- Global False Cone Broadcast (Read-only visibility) -->
+              <path id="edge-global-fc" class="flow-edge" d="M 430 420 L 394 420" fill="none" stroke="#a78bfa" stroke-width="2.6" marker-end="url(#m-violet)" />
+            </svg>
+          </div>
+
+          <!-- Step-by-Step Inspector -->
+          <div class="step-inspector">
+            <div class="step-controls">
+              <span id="step-counter" class="step-counter">STEP 1 OF 3</span>
+              <div class="btn-row">
+                <button id="btn-prev" class="ctrl-btn">← Prev</button>
+                <button id="btn-next" class="ctrl-btn primary">Next →</button>
+              </div>
+            </div>
+            <div id="step-dots" class="step-dots"></div>
+            <div id="step-verdict" class="gate-verdict verdict-neutral">STATUS: INITIALIZING</div>
+            <h3 id="step-title" class="step-title">Loading...</h3>
+            <p id="step-body" class="step-body"></p>
+            <div>
+              <div class="db-delta-label">SQLite / CLI Operation (Option A Shared DB)</div>
+              <div id="step-delta" class="db-delta"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: How Option A Affects the Current Loop -->
+    <section id="loop-impact">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">02 // Architecture Diff (v1.0.0 → v2.0.0)</div>
+          <h2>How Option A Affects the Current 5-Stage Loop</h2>
+        </div>
+        <p class="section-sub">The core MEDO + LTV engine stays intact inside every loop—v2 wraps it with a Loop Router at Stage 0 and a Significance Gate at Stage 5.</p>
+      </div>
+
+      <div class="impact-grid">
+        <div class="panel">
+          <div class="svg-box" style="border: none; padding: 6px; background: transparent;">
+            <svg class="topo-svg" viewBox="0 0 740 545" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="v1 to v2 Decision Loop Impact Diagram">
+              <defs>
+                <marker id="im-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+                <marker id="im-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+                </marker>
+                <marker id="im-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185" />
+                </marker>
+              </defs>
+
+              <!-- Stage 0 -->
+              <rect x="70" y="14" width="600" height="68" rx="12" fill="#17243d" stroke="#38bdf8" stroke-width="2" />
+              <text x="90" y="36" fill="#38bdf8" font-family="monospace" font-size="10.5" font-weight="700">STAGE 00 // TRIGGER INTAKE + LOOP ROUTER (UPDATED IN v2)</text>
+              <text x="90" y="58" fill="#f8fafc" font-family="sans-serif" font-size="13.5" font-weight="700">Resolve --loop_id · Accept CHILD_ESCALATION &amp; PARENT_DIRECTIVE</text>
+              <rect x="572" y="24" width="82" height="20" rx="5" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" />
+              <text x="613" y="38" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="9.5" font-weight="700">UPDATED</text>
+
+              <line x1="370" y1="82" x2="370" y2="106" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#im-cyan)" />
+
+              <!-- Stage 1 -->
+              <rect x="70" y="110" width="600" height="68" rx="12" fill="#1b1838" stroke="#a78bfa" stroke-width="2" />
+              <text x="90" y="132" fill="#a78bfa" font-family="monospace" font-size="10.5" font-weight="700">STAGE 01 // B2 INTELLIGENCE &amp; SCOPED LTV CONE (--loop_id)</text>
+              <text x="90" y="154" fill="#f8fafc" font-family="sans-serif" font-size="13.5" font-weight="700">Cynefin + Update Scoped Vision/Paths/Nodes + Read Global False Cones</text>
+              <rect x="572" y="120" width="82" height="20" rx="5" fill="rgba(167,139,250,0.18)" stroke="#a78bfa" />
+              <text x="613" y="134" text-anchor="middle" fill="#a78bfa" font-family="monospace" font-size="9.5" font-weight="700">SCOPED</text>
+
+              <line x1="370" y1="178" x2="370" y2="202" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#im-cyan)" />
+
+              <!-- Stage 2 -->
+              <rect x="70" y="206" width="600" height="68" rx="12" fill="#13223b" stroke="#38bdf8" stroke-width="2" />
+              <text x="90" y="228" fill="#38bdf8" font-family="monospace" font-size="10.5" font-weight="700">STAGE 02 // B5 + B6 COAs (BOUNDED BY PARENT CONTRACT)</text>
+              <text x="90" y="250" fill="#f8fafc" font-family="sans-serif" font-size="13.5" font-weight="700">Draft MA1 / MA2 / MA0 inside inherited Parent Effet Majeur &amp; B6 Caps</text>
+              <rect x="572" y="216" width="82" height="20" rx="5" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" />
+              <text x="613" y="230" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="9.5" font-weight="700">INHERITED</text>
+
+              <line x1="370" y1="274" x2="370" y2="298" stroke="#fb7185" stroke-width="2.2" marker-end="url(#im-rose)" />
+
+              <!-- Stage 3 -->
+              <rect x="70" y="302" width="600" height="64" rx="12" fill="#2a1320" stroke="#fb7185" stroke-width="2" />
+              <text x="90" y="323" fill="#fb7185" font-family="monospace" font-size="10.5" font-weight="700">STAGE 03 // B2 vs. B5 WARGAMING (+ BLAST RADIUS TAG)</text>
+              <text x="90" y="345" fill="#f8fafc" font-family="sans-serif" font-size="13.5" font-weight="700">Score MA vs. ME1/ME2 · Tag Threats as LOCAL or CROSS_DOMAIN</text>
+
+              <line x1="370" y1="366" x2="370" y2="390" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#im-cyan)" />
+
+              <!-- Stage 4 -->
+              <rect x="70" y="394" width="600" height="62" rx="12" fill="#0f2826" stroke="#34d399" stroke-width="2" />
+              <text x="90" y="415" fill="#34d399" font-family="monospace" font-size="10.5" font-weight="700">STAGE 04 // 1-PAGE MEDO REPORT &amp; SCOPED COMDIV GATE</text>
+              <text x="90" y="437" fill="#f8fafc" font-family="sans-serif" font-size="13.5" font-weight="700">Local COMDIV Signs OPORD (Includes "Parent Contract Impact" Block)</text>
+
+              <line x1="370" y1="456" x2="370" y2="478" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#im-amber)" />
+
+              <!-- Stage 5 NEW -->
+              <rect x="70" y="482" width="600" height="58" rx="12" fill="#2c210e" stroke="#fbbf24" stroke-width="2.6" />
+              <text x="90" y="503" fill="#fbbf24" font-family="monospace" font-size="10.5" font-weight="700">STAGE 05 // SIGNIFICANCE &amp; ESCALATION GATE (NEW IN v2)</text>
+              <text x="90" y="524" fill="#fef3c7" font-family="sans-serif" font-size="13.5" font-weight="700">loop-escalator → ABSORB_LOCAL  |  ESCALATE_PARENT  |  CASCADE_CHILDREN</text>
+              <rect x="572" y="492" width="82" height="20" rx="5" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" />
+              <text x="613" y="506" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="9.5" font-weight="700">NEW STAGE</text>
+
+              <!-- Escalation return path (Left) -->
+              <path d="M 70 511 L 26 511 L 26 48 L 66 48" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#im-amber)" />
+              <text x="18" y="280" fill="#fbbf24" font-family="monospace" font-size="9.5" font-weight="700" transform="rotate(-90 18 280)" text-anchor="middle">ESCALATE_PARENT / CASCADE_CHILDREN → NEXT LOOP</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="stage-diff-list">
+          <div class="stage-diff mod-stage">
+            <div class="stage-diff-head">
+              <span class="stage-diff-title">Stage 0: CEM Loop Router</span>
+              <span class="tag tag-cyan">Updated</span>
+            </div>
+            <p>Resolves which <code>loop_id</code> owns the incoming intelligence (e.g., <code>sec-compliance</code> vs. <code>data-apps</code>). Cross-cutting multi-domain intel routes directly to <code>top</code> first; dequeues <code>CHILD_ESCALATION</code> / <code>PARENT_DIRECTIVE</code> events.</p>
+          </div>
+
+          <div class="stage-diff mod-stage">
+            <div class="stage-diff-head">
+              <span class="stage-diff-title">Stage 1: Scoped LTV Cone &amp; Node Updates</span>
+              <span class="tag tag-violet">Scoped</span>
+            </div>
+            <p>All <code>Cone-of-Uncertainty</code> scripts take <code>--loop_id</code>. Adds <code>baseline_date</code> + <code>current_target_date</code> on nodes (<code>update_node</code> / <code>retire_node</code>) and <code>global_status</code> (<code>LOCAL|PROPOSED|CONFIRMED</code>) on False Cones.</p>
+          </div>
+
+          <div class="stage-diff mod-stage">
+            <div class="stage-diff-head">
+              <span class="stage-diff-title">Stages 2–4: Inherited Envelopes &amp; Local COMDIV</span>
+              <span class="tag tag-cyan">Scoped</span>
+            </div>
+            <p>B5+B6 read active <code>loop_contracts</code>; B2 flags <code>CROSS_DOMAIN</code> threats; the domain's own COMDIV (e.g., CISO or Head of Data) must always sign Stage 4 before Stage 5 can escalate.</p>
+          </div>
+
+          <div class="stage-diff new-stage">
+            <div class="stage-diff-head">
+              <span class="stage-diff-title">Stage 5: Significance &amp; Escalation Gate</span>
+              <span class="tag tag-amber">New in v2</span>
+            </div>
+            <p>Runs strictly <strong>post-Stage-4</strong>. <code>loop-escalator</code> checks <code>loop_dependencies</code> → <strong>ABSORB_LOCAL</strong>, <strong>ESCALATE_PARENT</strong>, or <strong>CASCADE_CHILDREN</strong>, auto-chaining target loops through Stages 1–3 until the next COMDIV Gate.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Option A Shared DB Schema -->
+    <section id="schema">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">03 // Option A Persistence Model</div>
+          <h2>Unified Shared SQLite Schema (<code>--loop_id</code>)</h2>
+        </div>
+        <p class="section-sub">Single pair of SQLite databases in <code>state/</code>. Existing tables gain <code>loop_id</code>; three new tables power the hierarchy and escalation bus.</p>
+      </div>
+
+      <div class="two-col">
+        <!-- LTV DB -->
+        <div class="schema-card">
+          <div class="schema-head">
+            <h3><code>state/ltv_database.db</code></h3>
+            <span class="tag tag-violet">Unified LTV Store</span>
+          </div>
+
+          <div class="schema-table">
+            <div class="schema-table-top">
+              <span class="table-name">ltv_vision</span>
+              <span class="tag tag-cyan">PK → loop_id</span>
+            </div>
+            <div class="table-cols"><span class="col-hi">loop_id (PK)</span>, as_is, to_be, updated_at</div>
+          </div>
+
+          <div class="schema-table">
+            <div class="schema-table-top">
+              <span class="table-name">cone_paths</span>
+              <span class="tag tag-cyan">+ loop_id</span>
+            </div>
+            <div class="table-cols">id, <span class="col-hi">loop_id</span>, name, description, status (hypothetical|aligned|eliminated), metadata</div>
+          </div>
+
+          <div class="schema-table">
+            <div class="schema-table-top">
+              <span class="table-name">node_points</span>
+              <span class="tag tag-cyan">+ loop_id + slip math</span>
+            </div>
+            <div class="table-cols">id, <span class="col-hi">loop_id</span>, name, description, <span class="col-new">baseline_date, current_target_date, status (ACTIVE|AT_RISK|SLIPPED|RETIRED)</span>, metadata</div>
+          </div>
+
+          <div class="schema-table">
+            <div class="schema-table-top">
+              <span class="table-name">false_cones</span>
+              <span class="tag tag-cyan">+ loop_id + global_status</span>
+            </div>
+            <div class="table-cols">id, <span class="col-hi">loop_id</span>, name, reason, <span class="col-new">global_status (LOCAL|PROPOSED|CONFIRMED)</span>, metadata</div>
+          </div>
+
+          <div class="schema-table">
+            <div class="schema-table-top">
+              <span class="table-name">cynefin_assessments &amp; ooda_loops</span>
+              <span class="tag tag-violet">Consolidated</span>
+            </div>
+            <div class="table-cols">Merged from separate DBs into <code>state/ltv_database.db</code> with <span class="col-hi">loop_id</span> scoping.</div>
+          </div>
+        </div>
+
+        <!-- C2 State DB -->
+        <div class="schema-card">
+          <div class="schema-head">
+            <h3><code>state/c2_state.db</code></h3>
+            <span class="tag tag-cyan">C2 &amp; Hierarchy Store</span>
+          </div>
+
+          <div class="schema-table is-new">
+            <div class="schema-table-top">
+              <span class="table-name">loops</span>
+              <span class="tag tag-amber">NEW TABLE</span>
+            </div>
+            <div class="table-cols"><span class="col-new">loop_id (PK), name, parent_loop_id, domain, comdiv_role, status</span></div>
+          </div>
+
+          <div class="schema-table is-new">
+            <div class="schema-table-top">
+              <span class="table-name">loop_contracts</span>
+              <span class="tag tag-amber">NEW TABLE</span>
+            </div>
+            <div class="table-cols"><span class="col-new">id, parent_loop_id, child_loop_id, source_opord_code, effet_majeur_mandate, constraints_json, status (ACTIVE|SUPERSEDED)</span></div>
+          </div>
+
+          <div class="schema-table is-new">
+            <div class="schema-table-top">
+              <span class="table-name">loop_dependencies</span>
+              <span class="tag tag-amber">NEW TABLE</span>
+            </div>
+            <div class="table-cols"><span class="col-new">id, child_loop_id, parent_loop_id, link_type, child_ref, parent_ref, significance_rule (JSON), severity</span></div>
+          </div>
+
+          <div class="schema-table is-new">
+            <div class="schema-table-top">
+              <span class="table-name">escalation_events</span>
+              <span class="tag tag-amber">NEW TABLE</span>
+            </div>
+            <div class="table-cols"><span class="col-new">id, correlation_id, direction, source_loop_id, target_loop_id, decision, summary, payload_json, status, hop_count</span></div>
+          </div>
+
+          <div class="schema-table">
+            <div class="schema-table-top">
+              <span class="table-name">bprs, bpr_signals, opords, liaison_crs, threats_me</span>
+              <span class="tag tag-cyan">+ loop_id</span>
+            </div>
+            <div class="table-cols">Scoped by <span class="col-hi">loop_id</span>; <code>opords</code> adds <span class="col-new">parent_opord_code</span>; <code>threats_me</code> adds <span class="col-new">blast_radius (LOCAL|CROSS_DOMAIN)</span>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Stability Guardrails -->
+    <section id="guardrails">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">04 // Multi-Loop Safety</div>
+          <h2>Hierarchy Guardrails</h2>
+        </div>
+        <p class="section-sub">Preventing alert fatigue, circular cascades, and unauthorized cross-domain overrides.</p>
+      </div>
+
+      <div class="grid-4">
+        <div class="card">
+          <span class="tag tag-emerald">Rule V2-01</span>
+          <h3>Local Absorption First</h3>
+          <p>Minor path swaps and cost/schedule variance within parent envelopes stay local—keeping the Top loop focused on strategic shifts.</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-amber">Rule V2-02</span>
+          <h3>No Lateral Mutations</h3>
+          <p>Security &amp; Compliance never directly rewrites Data &amp; Apps' cone. Cross-domain trade-offs always flow upward to the shared Parent for COMDIV arbitration.</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-rose">Rule V2-03</span>
+          <h3>Hop Cap &amp; Correlation ID</h3>
+          <p>Every escalation chain carries a <code>correlation_id</code> and max <code>hop_count = 4</code> so loops cannot ping-pong endlessly.</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-cyan">Rule V2-04</span>
+          <h3>COMDIV Gate per Echelon</h3>
+          <p>Strict Stage 5 escalation: a child must finish Stages 1–4 and local COMDIV sign-off before escalating; target loops auto-chain Stages 1–3 and pause at the next COMDIV Gate.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>IT C2 Agent — Design Document v2.0.0 (Option A)</span>
+      <span>Companion spec: <code>design/DESIGN_v2.md</code> · Legacy v1 viewer: <code>design/design.html</code></span>
+    </footer>
+  </main>
+
+  <script>
+    const SCENARIOS = {
+      ex1: {
+        steps: [
+          {
+            title: "1. Data & Apps Intel Arrives (ETL Connector Swap)",
+            body: "CEM receives intel that a legacy nightly reporting connector is deprecated; an open-source replacement adds 15m to batch runtime (still well under the 4h SLA) with zero PII schema changes. CEM routes to loop_id='data-apps'.",
+            verdict: { cls: "verdict-neutral", text: "ROUTED → loop_id: data-apps (Stage 0)" },
+            delta: "$ python manage_cone.py --loop_id data-apps --action update_path_status --name Legacy-ETL-Connector --status eliminated\n$ python manage_cone.py --loop_id data-apps --action add_path --name OpenSource-Connector-v3 --status aligned",
+            nodes: { sec: "dim", data: "active", top: "dim", bus: "dim" },
+            edges: [],
+            labels: {
+              topNp: "NP-TOP-EU-Launch-Q3 (ACTIVE)",
+              topMa: "MA1: Centralized Lake Q3",
+              secNp: "NP-SEC-Audit-Cert: 2027-06-01 (ACTIVE)",
+              secBpr: "BPR-SEC-CRITICAL-GAPS: 1 | Central-IAM (aligned)",
+              dataNp: "NP-DATA-Analytics-v2: Central Lake (ACTIVE)",
+              dataBpr: "OpenSource-Connector-v3 (aligned) | +15m batch",
+              bus: "Waiting for Stage 5 evaluation..."
+            }
+          },
+          {
+            title: "2. Local COMDIV (Head of Data) Signs Lightweight Brief",
+            body: "B2 classifies the swap as Clear (low variance). Batch runtime (+15m) stays well inside the inherited 4h SLA, zero PII residency rules change, and NP-DATA-Analytics-v2 remains on schedule. Head of Data approves locally.",
+            verdict: { cls: "verdict-neutral", text: "LOCAL DECISION → data-apps COMDIV APPROVED" },
+            delta: "$ python manage_opord.py --loop_id data-apps --action set_decision --opord OPORD-DATA-04 --decision APPROVED --selected_ma MA1",
+            nodes: { sec: "dim", data: "success", top: "dim", bus: "active" },
+            edges: ["edge-data-up"],
+            labels: {
+              topNp: "NP-TOP-EU-Launch-Q3 (ACTIVE)",
+              topMa: "MA1: Centralized Lake Q3",
+              secNp: "NP-SEC-Audit-Cert: 2027-06-01 (ACTIVE)",
+              secBpr: "BPR-SEC-CRITICAL-GAPS: 1 | Central-IAM (aligned)",
+              dataNp: "NP-DATA-Analytics-v2: Central Lake (ACTIVE)",
+              dataBpr: "SLA 2h15m (≤ 4h cap) | Zero PII impact",
+              bus: "Evaluating data-apps against loop_dependencies..."
+            }
+          },
+          {
+            title: "3. Significance Gate → ABSORB_LOCAL",
+            body: "loop-escalator checks all parent contracts: 0-day slip (≤ 14d), zero compliance/PII boundary change, no CROSS_DOMAIN ME2. The change is absorbed inside data-apps. Top and Security loops are never disturbed.",
+            verdict: { cls: "verdict-local", text: "GATE VERDICT → ABSORB_LOCAL (No Parent Wakeup)" },
+            delta: "$ python evaluate_escalation.py --loop_id data-apps --action evaluate_loop\n→ decision: ABSORB_LOCAL\n→ escalation_events: 0 upward triggers queued",
+            nodes: { sec: "dim", data: "success", top: "dim", bus: "dim" },
+            edges: ["edge-data-local"],
+            labels: {
+              topNp: "NP-TOP-EU-Launch-Q3 (ACTIVE — Untouched)",
+              topMa: "MA1: Centralized Lake Q3",
+              secNp: "NP-SEC-Audit-Cert: 2027-06-01 (Untouched)",
+              secBpr: "BPR-SEC-CRITICAL-GAPS: 1 | Central-IAM (aligned)",
+              dataNp: "NP-DATA-Analytics-v2: Central Lake (ACTIVE)",
+              dataBpr: "Absorbed locally in data-apps ✓",
+              bus: "Gate: 0 contracts breached → ABSORB_LOCAL"
+            }
+          }
+        ]
+      },
+
+      ex2: {
+        steps: [
+          {
+            title: "1. Security Intel: Strict Data-Residency Mandate Hits",
+            body: "Verified regulatory intel + CR de Liaison hits sec-compliance: a new EU regional residency & customer-managed KMS mandate opens 5 critical audit gaps, slipping NP-SEC-Audit-Cert by +75 days under the centralized lake design.",
+            verdict: { cls: "verdict-escalate", text: "ALERT → sec-compliance Node SLIPPED (+75d)" },
+            delta: "$ python manage_bpr.py --loop_id sec-compliance --action log_signal --bpr BPR-SEC-CRITICAL-GAPS --value 5\n$ python add_node.py --loop_id sec-compliance --action update_node --name NP-SEC-Audit-Cert --status SLIPPED",
+            nodes: { sec: "alert", data: "dim", top: "dim", bus: "dim" },
+            edges: [],
+            labels: {
+              topNp: "NP-TOP-EU-Launch-Q3 (ACTIVE)",
+              topMa: "MA1: Centralized Lake Q3",
+              secNp: "NP-SEC-Audit-Cert: SLIPPED (+75 days!)",
+              secBpr: "BPR-SEC-CRITICAL-GAPS: 5 (> 2 limit!) · DP1 TRIGGERED",
+              dataNp: "NP-DATA-Analytics-v2: Central Lake (ACTIVE)",
+              dataBpr: "False Cones: 0 | Central-PII-Warehouse (aligned)",
+              bus: "Contracts: Audit slip > 14d · Critical Gaps > 2"
+            }
+          },
+          {
+            title: "2. Local CISO Signs Off → Stage 5 Fires ESCALATE_PARENT",
+            body: "Security B5+B6 confirms no security-only patch fixes cross-border replication. CISO signs off on the local OPORD ('No Local Mitigation — Escalate'), unlocking Stage 5. loop-escalator detects +75d slip (>14d) & 5 gaps (>2), queues UPWARD_ESCALATION, and auto-chains top through Stages 1–3.",
+            verdict: { cls: "verdict-escalate", text: "GATE VERDICT → ESCALATE_PARENT (Auto-Chaining top Stages 1–3)" },
+            delta: "$ python evaluate_escalation.py --loop_id sec-compliance --action evaluate_loop\n→ BREACH: NP-SEC-Audit-Cert → NP-TOP-EU-Launch-Q3\n→ INSERT escalation_events (UPWARD_ESCALATION, target='top', hop=1)",
+            nodes: { sec: "alert", data: "dim", top: "active", bus: "alert" },
+            edges: ["edge-sec-up", "edge-bus-top"],
+            labels: {
+              topNp: "NP-TOP-EU-Launch-Q3 (AT_RISK!)",
+              topMa: "Incoming Trigger: CHILD_ESCALATION",
+              secNp: "NP-SEC-Audit-Cert: SLIPPED (+75d)",
+              secBpr: "BPR-SEC-CRITICAL-GAPS: 5 · Escalated to TOP ↑",
+              dataNp: "NP-DATA-Analytics-v2: Central Lake (ACTIVE)",
+              dataBpr: "Awaiting parent arbitration...",
+              bus: "ESCALATE_PARENT queued [CORR-2027-042, hop=1]"
+            }
+          },
+          {
+            title: "3. Top Loop Wargames & CIO Approves Pivot (MA2)",
+            body: "Top B2 eliminates 'Centralized-Global-DataLake' and aligns 'Regional-Sovereign-Tenants'. B5+B6 drafts MA1 (Delay EU Launch 90d) vs. MA2 (Regional Sovereign Tenants + Federated Queries). After B2 vs. B5 wargaming, CIO signs MA2.",
+            verdict: { cls: "verdict-cascade", text: "TOP DECISION → CIO APPROVED MA2 (Sovereign Tenants)" },
+            delta: "$ python manage_cone.py --loop_id top --action update_path_status --name Centralized-Global-DataLake --status eliminated\n$ python manage_opord.py --loop_id top --action set_decision --opord OPORD-TOP-09 --decision APPROVED --selected_ma MA2",
+            nodes: { sec: "dim", data: "dim", top: "success", bus: "active" },
+            edges: ["edge-top-bus"],
+            labels: {
+              topNp: "NP-TOP-EU-Launch-Q3 (PROTECTED via MA2)",
+              topMa: "MA2 APPROVED: Sovereign + Federated",
+              secNp: "NP-SEC-Audit-Cert: SLIPPED (+75d)",
+              secBpr: "Pending updated Top-Down directive...",
+              dataNp: "NP-DATA-Analytics-v2: Central Lake (Stale)",
+              dataBpr: "Pending updated Top-Down directive...",
+              bus: "Top OPORD signed → Emitting DOWNWARD_DIRECTIVE (hop=2)"
+            }
+          },
+          {
+            title: "4. Parent Cascades Directives → Security & Data Adapt",
+            body: "Top emits DOWNWARD_DIRECTIVE events: sec-compliance re-baselines audit certification around regional KMS envelopes; data-apps receives a new Effet Majeur to eliminate cross-region PII replication and align on Federated Regional Queries.",
+            verdict: { cls: "verdict-cascade", text: "CASCADE_CHILDREN → sec-compliance & data-apps Updated" },
+            delta: "$ python evaluate_escalation.py --loop_id top --action emit_directive --opord OPORD-TOP-09\n→ TARGET sec-compliance: Re-baseline audit to Regional KMS\n→ TARGET data-apps: New constraint → Federated Regional Queries",
+            nodes: { sec: "success", data: "success", top: "success", bus: "active" },
+            edges: ["edge-bus-sec", "edge-bus-data"],
+            labels: {
+              topNp: "NP-TOP-EU-Launch-Q3 (ON TRACK)",
+              topMa: "MA2: Sovereign + Federated ✓",
+              secNp: "NP-SEC-Audit-Cert: Regional KMS On-Track ✓",
+              secBpr: "BPR-SEC-CRITICAL-GAPS: 0 | Regional-KMS (aligned)",
+              dataNp: "NP-DATA-Analytics-v2: Federated Queries ✓",
+              dataBpr: "Central-PII (eliminated) → Federated-Query (aligned)",
+              bus: "Cascade complete [CORR-2027-042, hop=2 ≤ max 4]"
+            }
+          }
+        ]
+      },
+
+      ex3: {
+        steps: [
+          {
+            title: "1. Hyped Vendor Claim Enters Data & Apps Loop",
+            body: "Market intel arrives in data-apps touting an unproven 'Zero-Governance Autonomous Data Mesh' claiming instant compliance and 10× analytics speed with zero IAM setup. CEM routes to loop_id='data-apps'.",
+            verdict: { cls: "verdict-neutral", text: "ROUTED → loop_id: data-apps (Stage 0)" },
+            delta: "$ python ingest_cr.py --loop_id data-apps --action submit_cr ...\n→ B2 Intel checks audit trail capabilities & enterprise PoC results",
+            nodes: { sec: "dim", data: "active", top: "dim", bus: "dim" },
+            edges: [],
+            labels: {
+              topNp: "NP-TOP-EU-Launch-Q3 (ACTIVE)",
+              topMa: "MA1: Centralized Lake Q3",
+              secNp: "NP-SEC-Audit-Cert: 2027-06-01 (ACTIVE)",
+              secBpr: "BPR-SEC-CRITICAL-GAPS: 1 | Central-IAM (aligned)",
+              dataNp: "NP-DATA-Analytics-v2: Evaluating new intel...",
+              dataBpr: "Checking hype signal against TO-BE cone...",
+              bus: "Contracts: Audit slip > 14d · Critical Gaps > 2"
+            }
+          },
+          {
+            title: "2. Data & Apps Proposes Global False Cone → Top B2 Confirms",
+            body: "B2 verifies zero audit logging and failed enterprise PoCs, logging it with --propose_global (global_status='PROPOSED', ABSORB_LOCAL). Top B2 confirms it to CONFIRMED so sec-compliance and top are shielded without an emergency cycle.",
+            verdict: { cls: "verdict-local", text: "FALSE CONE → PROPOSED by Child, CONFIRMED by Top B2" },
+            delta: "$ python log_false_cone.py --loop_id data-apps --action log_cone \\\n  --name 'Zero-Governance Data Mesh' --propose_global \\\n  --reason 'No audit trail; failed enterprise compliance PoCs'\n$ python log_false_cone.py --loop_id top --action confirm_global --name 'Zero-Governance Data Mesh'",
+            nodes: { sec: "active", data: "success", top: "active", bus: "active" },
+            edges: ["edge-data-up", "edge-global-fc"],
+            labels: {
+              topNp: "NP-TOP-EU-Launch-Q3 (Protected from hype ✓)",
+              topMa: "MA1: Centralized Lake Q3 (No cycle wasted)",
+              secNp: "NP-SEC-Audit-Cert (Protected from hype ✓)",
+              secBpr: "Reads global false_cones automatically",
+              dataNp: "NP-DATA-Analytics-v2: Central Lake (ACTIVE)",
+              dataBpr: "False Cones: 1 (Global) | ABSORB_LOCAL ✓",
+              bus: "Shared false_cones table shields all loops · 0 escalations"
+            }
+          }
+        ]
+      }
+    };
+
+    let currentScenario = "ex1";
+    let currentStep = 0;
+
+    const elTabs = document.querySelectorAll(".sim-tab");
+    const elPrev = document.getElementById("btn-prev");
+    const elNext = document.getElementById("btn-next");
+    const elCounter = document.getElementById("step-counter");
+    const elDots = document.getElementById("step-dots");
+    const elVerdict = document.getElementById("step-verdict");
+    const elTitle = document.getElementById("step-title");
+    const elBody = document.getElementById("step-body");
+    const elDelta = document.getElementById("step-delta");
+
+    const nodeMap = {
+      top: document.getElementById("node-top"),
+      bus: document.getElementById("node-bus"),
+      sec: document.getElementById("node-sec"),
+      data: document.getElementById("node-data")
+    };
+
+    const allEdges = document.querySelectorAll(".flow-edge");
+
+    function render() {
+      const steps = SCENARIOS[currentScenario].steps;
+      const st = steps[currentStep];
+
+      elCounter.textContent = `STEP ${currentStep + 1} OF ${steps.length}`;
+      elPrev.disabled = currentStep === 0;
+      elNext.disabled = currentStep === steps.length - 1;
+
+      elDots.innerHTML = "";
+      steps.forEach((_, idx) => {
+        const d = document.createElement("div");
+        d.className = "step-dot" + (idx < currentStep ? " done" : "") + (idx === currentStep ? " current" : "");
+        d.addEventListener("click", () => { currentStep = idx; render(); });
+        elDots.appendChild(d);
+      });
+
+      elVerdict.className = "gate-verdict " + st.verdict.cls;
+      elVerdict.textContent = st.verdict.text;
+      elTitle.textContent = st.title;
+      elBody.textContent = st.body;
+      elDelta.textContent = st.delta;
+
+      Object.entries(nodeMap).forEach(([key, el]) => {
+        el.classList.remove("active", "dim", "alert", "success");
+        if (st.nodes[key]) el.classList.add(st.nodes[key]);
+      });
+
+      allEdges.forEach((edge) => {
+        edge.classList.toggle("active", st.edges.includes(edge.id));
+      });
+
+      document.getElementById("top-np-text").textContent = st.labels.topNp;
+      document.getElementById("top-ma-text").textContent = st.labels.topMa;
+      document.getElementById("sec-np-text").textContent = st.labels.secNp;
+      document.getElementById("sec-bpr-text").textContent = st.labels.secBpr;
+      document.getElementById("data-np-text").textContent = st.labels.dataNp;
+      document.getElementById("data-bpr-text").textContent = st.labels.dataBpr;
+      document.getElementById("bus-status-text").textContent = st.labels.bus;
+    }
+
+    elTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        elTabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentScenario = tab.dataset.scenario;
+        currentStep = 0;
+        render();
+      });
+    });
+
+    elPrev.addEventListener("click", () => {
+      if (currentStep > 0) { currentStep--; render(); }
+    });
+
+    elNext.addEventListener("click", () => {
+      const steps = SCENARIOS[currentScenario].steps;
+      if (currentStep < steps.length - 1) { currentStep++; render(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>

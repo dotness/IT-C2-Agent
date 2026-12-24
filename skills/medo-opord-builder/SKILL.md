@@ -9,16 +9,18 @@ Goal: Assemble and render concise 1-Page MEDO Decision Reports (OPORDs) from per
 
 ## Instructions
 
-1. **Create or Update Draft OPORD (B5):**
+1. **Create or Update Draft OPORD (B5 — scoped by `--loop_id`, default `top`):**
+   Supports `--trigger_type` values `EFFET_MAJEUR`, `INTELLIGENCE`, `DP_TRIGGER`, `CHILD_ESCALATION`, and `PARENT_DIRECTIVE`, plus optional `--parent_opord` and `--parent_impact`:
    ```bash
-   python3 skills/medo-opord-builder/scripts/manage_opord.py --action create_opord \
+   python3 skills/medo-opord-builder/scripts/manage_opord.py --loop_id "top" --action create_opord \
      --opord "OPORD-2026-01" --title "Enterprise CI Triage Automation" \
      --trigger_type "EFFET_MAJEUR" --trigger_summary "Executive mandate to cut release latency" \
      --comdiv_role "VP Platform Engineering" --node_points "Automated CI Gateway" \
      --baseline "40% of senior engineers spent on manual flaky-test triage" \
      --cynefin "Complicated" --cone_index "Moderate Variance (Converging)" \
      --mission "Deploy automated failure triage in primary CI pipeline" \
-     --effet_majeur "Make automated root-cause attribution faster and more trusted than manual triage"
+     --effet_majeur "Make automated root-cause attribution faster and more trusted than manual triage" \
+     --parent_impact "Within contracted envelope"
    ```
 
 2. **Attach B6 Governance Posture (B6):**
@@ -42,13 +44,15 @@ Goal: Assemble and render concise 1-Page MEDO Decision Reports (OPORDs) from per
      --opord "OPORD-2026-01" --output "state/OPORD-2026-01.md"
    ```
 
-5. **Record Human COMDIV Verdict:**
+5. **Record Human COMDIV Verdict (or Transition Status to `SUPERSEDED` / `REWORK_REQUIRED`):**
    ```bash
    python3 skills/medo-opord-builder/scripts/manage_opord.py --action set_decision \
      --opord "OPORD-2026-01" --decision "APPROVED" --selected_ma "MA1" \
      --directives "Enforce strict RBAC on CI artifacts before broad rollout."
+   python3 skills/medo-opord-builder/scripts/manage_opord.py --action set_status \
+     --opord "OPORD-2026-01" --status "SUPERSEDED"
    ```
 
 ## Constraints
-- An OPORD cannot be marked `APPROVED` unless `b2-intelligence` has recorded wargaming scores for the selected MA in `wargame_scores` (or `--force_clear` is used for Cynefin `Clear` SOP decisions).
+- An OPORD cannot be marked `APPROVED` unless `b2-intelligence` has recorded wargaming scores for the selected MA in `wargame_scores` (unless `cynefin_domain` is `Clear`).
 - Never record `APPROVED` without explicit human COMDIV confirmation.

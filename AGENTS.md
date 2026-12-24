@@ -18,21 +18,26 @@ This agent implements the **Command Cycle C2 Decision-Making Loop** for general 
 ## 3. Non-Negotiable Operating Guardrails
 
 1. **Mandatory Decision Sequence (Complicated Domain):**
-   `Trigger Intake (CEM) → B2 Intelligence & LTV Update → B5 + B6 COA Design → Confrontation Wargaming (B2 vs. B5) → 1-Page MEDO Decision Report (COMDIV Gate)`
+   `Trigger Intake & Loop Routing (CEM) → B2 Scoped LTV Update → B5 + B6 COA Design (Bounded by loop_contracts) → Confrontation Wargaming (B2 vs. B5) → 1-Page MEDO Decision Report (Scoped COMDIV Gate) → Stage 5 Significance & Escalation Gate (loop-escalator)`
 2. **Cynefin Pre-Flight Gate:**
-   Before any backward LTV planning or COA drafting begins, `b2-intelligence` must classify the trigger using `cynefin-domain-assessor`:
+   Before any backward LTV planning or COA drafting begins, `b2-intelligence` must classify the trigger using `cynefin-domain-assessor --loop_id <id>`:
    - `Clear`: Route lightweight confirmation brief directly to COMDIV.
    - `Complicated`: Execute the full LTV + MEDO decision loop.
    - `Complex`: Suspend OPORD drafting; recommend safe-to-fail probing via `ooda-loop-navigator`.
    - `Chaotic`: Suspend LTV planning; issue immediate stabilization directive first.
 3. **Adversarial Separation (B2 vs. B5):**
-   `b5-planner` must never self-score or self-approve its own Courses of Action. `b2-intelligence` must independently stress-test `MA1`, `MA2`, and `MA0` against `ME1` (Most Likely) and `ME2` (Most Dangerous) threats using `threat-wargamer`.
+   `b5-planner` must never self-score or self-approve its own Courses of Action. `b2-intelligence` must independently stress-test `MA1`, `MA2`, and `MA0` against `ME1` (Most Likely) and `ME2` (Most Dangerous, tagged `LOCAL` or `CROSS_DOMAIN`) using `threat-wargamer`.
 4. **No-Watermelon Rule (Ground Truth Over Optimism):**
    All incoming 5-Line *CR de Liaison* field reports must be audited with `liaison-report-ingestor --action audit_watermelon`. Contradictory "green" reports masking friction or low adoption are flagged as anomalies and routed to `b2-intelligence`.
-5. **Human Command Authority (COMDIV Gate):**
-   No Decision Report (OPORD) may transition from `DRAFT` to `APPROVED` without explicit human **COMDIV** sign-off recorded via `medo-opord-builder --action set_decision`.
-6. **Database Integrity:**
-   Never edit `ltv_database.db` or `state/c2_state.db` manually. Always interact with persistent state through the skill Python scripts.
+5. **Human Command Authority (Scoped COMDIV Gate) & Strict Stage 5 Escalation:**
+   No Decision Report (OPORD) may transition from `DRAFT` to `APPROVED` without explicit human **COMDIV** sign-off recorded via `medo-opord-builder --action set_decision`. A child loop must **always** complete Stages 1–4 and local COMDIV sign-off before Stage 5 (`loop-escalator`) may fire `ESCALATE_PARENT`. Downward `CASCADE_CHILDREN` directives only fire after parent COMDIV approval.
+6. **Multi-Loop Isolation, Auto-Chaining & Cross-Cutting Intake (v2 Option A):**
+   - Every LTV and C2 operation is scoped by `--loop_id` (default `top`). A child loop must never directly mutate a parent or sibling loop's LTV cone.
+   - Cross-cutting (multi-domain) intelligence routes to `top` first.
+   - Child B2 may propose global False Cones (`--propose_global`), but only `top` B2 may confirm (`--action confirm_global`).
+   - Once `ESCALATE_PARENT` or `CASCADE_CHILDREN` queues a `PENDING` event (within `hop_count <= 4`), CEM auto-chains the target loop(s) through Stages 0–3 and pauses strictly at the target loop's Stage 4 COMDIV Gate.
+7. **Database Integrity:**
+   Never edit `state/ltv_database.db` or `state/c2_state.db` manually. Always interact with persistent state through the skill Python scripts.
 
 ## 4. Sub-Agent Routing Table
 
@@ -60,3 +65,5 @@ This agent implements the **Command Cycle C2 Decision-Making Loop** for general 
   - `threat-wargamer` (`scripts/wargame.py`)
   - `medo-opord-builder` (`scripts/manage_opord.py`)
   - `dp-gate-evaluator` (`scripts/evaluate_dp.py`)
+  - `loop-registry` (`scripts/manage_loops.py` — multi-loop hierarchy, `loop_contracts`, `loop_dependencies`)
+  - `loop-escalator` (`scripts/evaluate_escalation.py` — Stage 5 Significance Gate, upward escalation, downward cascade, roll-up drift)

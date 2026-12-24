@@ -9,9 +9,9 @@ Goal: Compare latest BPR signals against armed Decision Points (`DP1`, `DP2`, `D
 
 ## Instructions
 
-1. **Evaluate All Armed Decision Points:**
+1. **Evaluate All Armed Decision Points (optionally scoped by `--loop_id`):**
    ```bash
-   python3 skills/dp-gate-evaluator/scripts/evaluate_dp.py --action evaluate_all
+   python3 skills/dp-gate-evaluator/scripts/evaluate_dp.py --action evaluate_all [--loop_id "top"]
    ```
 
 2. **Record a Triggered Decision Point Event:**

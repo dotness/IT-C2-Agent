@@ -13,14 +13,14 @@ Goal: Categorize the current technological landscape or architectural problem in
    - Analyze the technological challenge or market signal (e.g., a new AI framework, a regulatory change, a legacy system failure).
    - Evaluate the cause-and-effect relationship of the situation. Are the rules known? Do experts agree? Is the environment highly turbulent?
 
-2. **Domain Classification & Logging**:
+2. **Domain Classification & Logging (`state/ltv_database.db`, scoped by `--loop_id`, default `top`):**
    - Classify the problem into one of the four primary Cynefin domains using the script:
-     `python skills/cynefin-domain-assessor/scripts/assess_domain.py --action log_assessment --name "<problem name>" --domain "<Clear|Complicated|Complex|Chaotic>" --reason "<justification>"`
+     `python3 skills/cone-of-uncertainty/cynefin-domain-assessor/scripts/assess_domain.py --loop_id "<id>" --action log_assessment --name "<problem name>" --domain "<Clear|Complicated|Complex|Chaotic>" --reason "<justification>"`
    - Add details (e.g., specific technologies involved, metrics) in JSON using the `--metadata` flag.
 
 3. **Applying the Methodology**:
    - Read the assessments before applying the Cone of Uncertainty:
-     `python skills/cynefin-domain-assessor/scripts/assess_domain.py --action get_assessments`
+     `python3 skills/cone-of-uncertainty/cynefin-domain-assessor/scripts/assess_domain.py --loop_id "<id>" --action get_assessments` (or `--all_loops`).
    - **Rule of Thumb**:
      - **Clear**: Minimal application. Execute standard operating procedures. Do not over-engineer the Cone.
      - **Complicated**: Full Analytical Application. Build the Inverted Cone, define LTV, and identify Node Points.

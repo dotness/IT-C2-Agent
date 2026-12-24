@@ -9,10 +9,10 @@ Goal: Execute rapid feedback loops (OODA) to navigate the space between the pres
 
 ## Instructions
 
-1. **Observe**:
-   - Gather telemetry from existing systems or monitor the AI ecosystem for emerging technologies.
+1. **Observe (`state/ltv_database.db`, scoped by `--loop_id`, default `top`)**:
+   - Gather telemetry from existing systems or monitor the ecosystem for emerging technologies.
    - Run the script to log a new observation:
-     `python skills/ooda-loop-navigator/scripts/navigate_ooda.py --action log_observation --target_node "<node_name>" --observation "<data/telemetry>"`
+     `python3 skills/cone-of-uncertainty/ooda-loop-navigator/scripts/navigate_ooda.py --loop_id "<id>" --action log_observation --target_node "<node_name>" --observation "<data/telemetry>"`
 
 2. **Orient**:
    - Contextualize the observation against the Long Term Vision (LTV).
@@ -34,8 +34,8 @@ Goal: Execute rapid feedback loops (OODA) to navigate the space between the pres
      `python skills/ooda-loop-navigator/scripts/navigate_ooda.py --action log_action --observation_id <id> --outcome "<result of action>"`
 
 5. **Review OODA Loops**:
-   - To list all current and past OODA loops for a specific Node Point:
-     `python skills/ooda-loop-navigator/scripts/navigate_ooda.py --action get_loops --target_node "<node_name>"`
+   - To list all current and past OODA loops for a specific Node Point (or `--all_loops`):
+     `python3 skills/cone-of-uncertainty/ooda-loop-navigator/scripts/navigate_ooda.py --loop_id "<id>" --action get_loops --target_node "<node_name>"`
 
 ## Constraints
 - The OODA loop must be explicitly tied to a specific Node Point defined by the Cone of Uncertainty.
